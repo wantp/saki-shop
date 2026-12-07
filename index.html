@@ -70,7 +70,7 @@ h2{font-family:var(--f-display);font-size:19px;font-weight:700;margin:0 0 8px;te
 .sign .lv{font-family:var(--f-body);font-size:13px;font-weight:600;background:var(--ink);color:#fff;border-radius:999px;padding:1px 10px}
 .scene{position:relative;height:150px;margin:0 12px;border:2px solid var(--ink);border-radius:12px 12px 0 0;border-bottom:0;overflow:hidden;
   background:linear-gradient(to bottom,#fbfdff 0 60%,transparent 60%),repeating-conic-gradient(#e6ecf3 0 25%,#f7f9fb 0 50%) 0 0/26px 26px}
-.decor{position:absolute;top:6px;left:10px;font-size:20px;letter-spacing:6px}
+.decor{position:absolute;inset:0;pointer-events:none}.decor .dp{position:absolute;line-height:0}.decor svg{display:block;overflow:visible}.decor text{font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}.decor text.lb{font-family:var(--f-display);font-weight:700}
 .keeper{position:absolute;right:40px;bottom:40px;font-size:34px;line-height:1}
 .counter{position:absolute;right:10px;bottom:6px;width:96px;height:44px;background:var(--shop);border:2px solid var(--ink);border-radius:10px 10px 4px 4px}
 .counter::after{content:"🛎️";position:absolute;left:8px;top:-20px;font-size:18px}
@@ -449,7 +449,89 @@ const famOpen=(f,isBonded)=>isBonded(f.grp.pairs[f.after]);   // when a HAPPYTAI
 const PRICE_MULT=[1,1.6,2.5,4], UP_COST=[0,25,90,300], UP_SOLD=[0,15,50,120];
 const P_LVL=[1,1,2,3,4,5], P_UNLOCK=[0,80,400,1500,4000,9000], P_BASE=[6,10,18,30,46,70], P_PREP=[20,45,90,180,240,330], P_BATCH=[8,6,5,4,4,3];
 const SHOP_UP=[0,300,1200,4000,12000], MAX_LV=5;
-const DECOR=['','🪴','🪴 🏮','🪴 🏮 🌟','🪴 🏮 🌟 🎏'];
+// Shop decorations that match each shop (มจ 2026-12-07): one more piece per shop level, drawn as small SVGs
+// with emoji goods. Slots: F1 big floor piece (left), W1 wall piece, F2 floor piece, W2 above Saki, F3 small floor piece.
+const DSLOT={F1:'left:2%;bottom:44px',W1:'left:31%;top:5px',F2:'left:31%;bottom:44px',W2:'right:12px;top:5px',F3:'left:51%;bottom:40px'};
+const DK='#3a2440', DS='stroke="'+DK+'" stroke-width="2"';
+const dE=(x,y,z,e)=>'<text x="'+x+'" y="'+y+'" font-size="'+z+'" text-anchor="middle" dominant-baseline="central">'+e+'</text>';
+const dT=(x,y,z,t,f)=>'<text class="lb" x="'+x+'" y="'+y+'" font-size="'+z+'" fill="'+(f||DK)+'" text-anchor="middle" dominant-baseline="central">'+t+'</text>';
+const dSvg=(w,h,b,k)=>'<svg width="'+Math.round(w*(k||1))+'" height="'+Math.round(h*(k||1))+'" viewBox="0 0 '+w+' '+h+'">'+b+'</svg>';
+const dBasket=(x,y,w,h)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="#e2b878" '+DS+'/><path d="M'+(x+2)+' '+(y+h/2)+' H'+(x+w-2)+'" stroke="#b8864a" stroke-width="1.5"/>';
+const dShelf=(x,y,w)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="4" rx="2" fill="#c08a55" '+DS+'/><path d="M'+(x+8)+' '+(y+4)+' v6 M'+(x+w-8)+' '+(y+4)+' v6" stroke="#8a5a32" stroke-width="2.5"/>';
+const dSteam=(xs,y)=>xs.map(x=>'<path d="M'+x+' '+y+' q-5 -5 0 -10 q5 -5 0 -10" fill="none" stroke="#cfd6de" stroke-width="3" stroke-linecap="round"/>').join('');
+function dBunting(){let s='<path d="M0 4 Q40 24 80 4" fill="none" '+DS+'/>';const cols=['#e0457b','#f2c35a','#5aa9e6','#8fd18a','#b9a3ee'];
+  [8,24,40,56,72].forEach((c,i)=>{const t=c/80,y=4+20*t*(1-t);s+='<path d="M'+(c-7)+' '+y+' L'+(c+7)+' '+y+' L'+c+' '+(y+12)+' Z" fill="'+cols[i]+'" '+DS+'/>';});return dSvg(80,28,s);}
+function dPeriodic(){let s='<rect x="1" y="1" width="62" height="42" rx="2" fill="#fff" '+DS+'/>';const cols=['#f6a3c4','#9fd6d0','#f2c35a','#b9a3ee','#8fd18a'];
+  for(let r=0;r<3;r++)for(let c=0;c<8;c++){if(r===0&&c>0&&c<7)continue;s+='<rect x="'+(5+c*7)+'" y="'+(6+r*9)+'" width="6" height="7" rx="1" fill="'+cols[(r*3+c)%5]+'"/>';}
+  return dSvg(64,44,s+dT(32,37,7,'ตารางธาตุ'));}
+const DECO={
+ veg:[
+  {n:'ชั้นไม้ตะกร้าผัก 2 ชั้น',at:'F1',svg:dSvg(78,78,'<path d="M10 77 L18 4 M68 77 L60 4" stroke="#8a5a32" stroke-width="5" stroke-linecap="round"/><rect x="12" y="2" width="54" height="5" rx="2" fill="#c08a55" '+DS+'/>'+
+    dE(15,19,14,'🥬')+dE(29,19,14,'🥦')+dE(49,19,14,'🥕')+dE(63,19,14,'🌽')+dBasket(5,22,32,13)+dBasket(41,22,32,13)+'<rect x="3" y="35" width="72" height="5" rx="2" fill="#c08a55" '+DS+'/>'+
+    dE(15,55,14,'🥔')+dE(29,55,14,'🧅')+dE(49,55,14,'🍅')+dE(63,55,14,'🍆')+dBasket(5,58,32,13)+dBasket(41,58,32,13)+'<rect x="3" y="71" width="72" height="5" rx="2" fill="#c08a55" '+DS+'/>')},
+  {n:'ป้ายไม้แขวน "ผักสด"',at:'W1',svg:dSvg(64,36,'<path d="M32 3 L10 13 M32 3 L54 13" stroke="'+DK+'" stroke-width="1.5"/><circle cx="32" cy="3" r="2.5" fill="'+DK+'"/><rect x="3" y="12" width="58" height="22" rx="4" fill="#d9a46a" '+DS+'/>'+dT(32,23,11,'ผักสด 🌱'))},
+  {n:'ลังไม้ผลไม้',at:'F2',svg:dSvg(56,58,dE(12,32,14,'🍊')+dE(28,32,14,'🍎')+dE(44,32,14,'🍊')+dE(20,22,14,'🍋')+dE(36,22,14,'🍐')+
+    '<rect x="2" y="32" width="52" height="24" rx="2" fill="#c99459" '+DS+'/><path d="M4 40 H52 M4 48 H52" stroke="#9a6a3a" stroke-width="1.5"/>')},
+  {n:'ตาชั่งแขวน',at:'W2',svg:dSvg(50,40,'<path d="M25 0 V8" '+DS+'/><circle cx="25" cy="14" r="7" fill="#fff" '+DS+'/><path d="M25 14 L29 10" stroke="#d4433b" stroke-width="1.5"/><path d="M25 21 L10 32 M25 21 L40 32" stroke="'+DK+'" stroke-width="1.2"/>'+
+    dE(25,29,12,'🍌')+'<ellipse cx="25" cy="33" rx="17" ry="4" fill="#c0c8d0" '+DS+'/>')},
+  {n:'กระสอบมันฝรั่ง',at:'F3',svg:dSvg(44,46,'<path d="M9 44 Q2 30 10 14 L34 14 Q42 30 35 44 Z" fill="#d8bf8a" '+DS+'/><ellipse cx="22" cy="14" rx="12" ry="4" fill="#b39463" '+DS+'/>'+dE(16,9,12,'🥔')+dE(28,8,12,'🥔'))}
+ ],
+ meal:[
+  {n:'เตาย่างควันฉุย',at:'F1',svg:dSvg(78,76,dSteam([26,40,54],26)+'<path d="M16 74 L22 44 M62 74 L56 44" '+DS+' stroke-linecap="round"/><rect x="8" y="34" width="62" height="12" rx="3" fill="#555" '+DS+'/><rect x="12" y="36" width="54" height="4" fill="#ff7a3c"/>'+
+    dE(22,30,15,'🍢')+dE(39,29,15,'🍖')+dE(56,30,15,'🍗'))},
+  {n:'ป้ายเมนูไม้',at:'W1',svg:dSvg(64,34,'<rect x="2" y="2" width="60" height="30" rx="3" fill="#8a5a32" '+DS+'/><rect x="6" y="6" width="52" height="22" fill="#f7ecd6"/>'+dT(32,12,8,'เมนูวันนี้')+'<path d="M12 19 H44 M12 24 H38" stroke="#b08560" stroke-width="1.5"/>'+dT(50,21,7,'฿'))},
+  {n:'หม้อต้มใหญ่บนเตา',at:'F2',svg:dSvg(56,62,dSteam([18,30,42],16)+'<rect x="8" y="46" width="40" height="15" rx="2" fill="#6a6a7a" '+DS+'/>'+dE(28,45,10,'🔥')+'<rect x="4" y="22" width="48" height="22" rx="6" fill="#9aa6b4" '+DS+'/><ellipse cx="28" cy="22" rx="25" ry="4" fill="#b5c0cc" '+DS+'/><circle cx="28" cy="17" r="3" fill="#b5c0cc" '+DS+'/>')},
+  {n:'โคมไฟแดงแขวน',at:'W2',svg:dSvg(70,42,'<path d="M0 3 Q35 12 70 3" fill="none" '+DS+'/>'+[20,50].map(x=>'<path d="M'+x+' 8 V12" '+DS+'/><ellipse cx="'+x+'" cy="24" rx="10" ry="12" fill="#e5484d" '+DS+'/><path d="M'+(x-5)+' 13 H'+(x+5)+' M'+(x-5)+' 35 H'+(x+5)+'" stroke="#f2c35a" stroke-width="3"/><path d="M'+x+' 37 V41" stroke="#f2c35a" stroke-width="2"/>').join(''))},
+  {n:'ถังเบียร์',at:'F3',svg:dSvg(44,48,'<rect x="6" y="10" width="32" height="36" rx="8" fill="#b07a45" '+DS+'/><path d="M7 18 H37 M7 38 H37" stroke="#6d4a2a" stroke-width="2.5"/><rect x="1" y="24" width="6" height="5" fill="#c0c8d0" '+DS+'/>'+dE(30,6,13,'🍺'))}
+ ],
+ sweet:[
+  {n:'ตู้กระจกโชว์เค้ก',at:'F1',svg:dSvg(78,72,'<rect x="4" y="4" width="70" height="46" rx="6" fill="#eaf6ff" '+DS+'/><path d="M6 27 H72" stroke="#a9c7dd" stroke-width="2"/>'+
+    dE(16,17,15,'🍰')+dE(39,17,15,'🎂')+dE(62,17,15,'🧁')+dE(16,40,15,'🍮')+dE(39,40,15,'🍩')+dE(62,40,15,'🥧')+'<path d="M10 8 L16 46" stroke="#fff" stroke-width="3" opacity=".8"/><rect x="2" y="50" width="74" height="20" rx="3" fill="#f6a3c4" '+DS+'/>')},
+  {n:'ชั้นโหลลูกอม',at:'W1',svg:dSvg(64,36,[12,32,52].map((x,i)=>dE(x,22,10,['🍬','🍭','🍫'][i])+'<rect x="'+(x-8)+'" y="13" width="16" height="16" rx="4" fill="#eaf6ff" fill-opacity=".45" '+DS+'/><rect x="'+(x-6)+'" y="9" width="12" height="4" rx="1" fill="'+['#e0457b','#5aa9e6','#f2c35a'][i]+'" '+DS+'/>').join('')+dShelf(2,29,60),.85)},
+  {n:'ป้ายกระดานดำเมนู (ขาตั้ง)',at:'F2',svg:dSvg(50,64,'<path d="M7 62 L15 3 M43 62 L35 3" stroke="#7a4a2a" stroke-width="4" stroke-linecap="round"/><rect x="9" y="6" width="32" height="42" rx="2" fill="#2f3a36" stroke="#7a4a2a" stroke-width="3"/>'+
+    dT(25,14,8,'เมนู','#ffd1e0')+'<path d="M14 22 H30 M14 28 H28 M14 34 H31" stroke="#fff" stroke-width="1.2" opacity=".85"/><path d="M33 22 h3 M33 28 h3 M33 34 h3" stroke="#ffe08a" stroke-width="1.2"/>'+dE(25,42,8,'🍰')+'<path d="M11 52 H39" stroke="#7a4a2a" stroke-width="3"/>')},
+  {n:'ป้ายโดนัทแขวน',at:'W2',svg:dSvg(76,40,'<path d="M22 0 L26 10 M54 0 L50 10" stroke="'+DK+'" stroke-width="1.5"/><rect x="3" y="10" width="70" height="27" rx="13" fill="#fff" stroke="#e0457b" stroke-width="2.5"/>'+dE(18,23,14,'🍩')+dT(46,24,11,'หวานๆ ♡','#e0457b'))},
+  {n:'ตู้ไอศกรีมแช่แข็ง',at:'F3',svg:dSvg(56,46,'<rect x="2" y="16" width="52" height="28" rx="4" fill="#dff3ff" '+DS+'/>'+dE(14,8,13,'🍨')+dE(28,6,13,'🍦')+dE(42,8,13,'🍧')+
+    '<rect x="4" y="12" width="48" height="7" rx="3" fill="#bfe6ff" fill-opacity=".6" '+DS+'/><rect x="2" y="30" width="52" height="5" fill="#5aa9e6"/>'+dT(28,40,6,'ICE'))}
+ ],
+ chem:[
+  {n:'ตู้ชั้นวางขวดยา',at:'F1',svg:dSvg(72,78,'<rect x="4" y="2" width="64" height="74" rx="3" fill="#e9f7f5" '+DS+'/><path d="M5 27 H67 M5 51 H67" '+DS+'/>'+
+    dE(16,16,14,'🧪')+dE(36,16,14,'⚗️')+dE(56,16,14,'🧴')+dE(16,40,14,'💊')+dE(36,40,14,'🩹')+dE(56,40,14,'🧫')+dE(16,64,14,'🧼')+dE(36,64,14,'🩺')+dE(56,64,14,'🧪'))},
+  {n:'ป้ายกากบาทเขียว',at:'W1',svg:dSvg(40,36,'<rect x="4" y="2" width="32" height="32" rx="6" fill="#fff" '+DS+'/><path d="M16 8 H24 V14 H30 V22 H24 V28 H16 V22 H10 V14 H16 Z" fill="#2fb36b"/>')},
+  {n:'โต๊ะทดลองน้ำยาเดือดปุดๆ',at:'F2',svg:dSvg(56,60,'<circle cx="38" cy="12" r="3" fill="#bff3ec" '+DS+'/><circle cx="43" cy="4" r="2.5" fill="#bff3ec" '+DS+'/><circle cx="33" cy="5" r="2" fill="#bff3ec" '+DS+'/>'+dE(16,26,17,'⚗️')+dE(37,26,17,'🧪')+
+    '<rect x="2" y="35" width="52" height="6" rx="2" fill="#9fd6d0" '+DS+'/><path d="M8 41 V58 M48 41 V58" '+DS+' stroke-linecap="round"/>')},
+  {n:'โปสเตอร์ตารางธาตุ',at:'W2',svg:dPeriodic()},
+  {n:'กระถางสมุนไพร',at:'F3',svg:dSvg(40,48,dE(20,16,22,'🌿')+'<path d="M8 30 L32 30 L29 46 L11 46 Z" fill="#d9774a" '+DS+'/><rect x="6" y="26" width="28" height="6" rx="2" fill="#e88a5c" '+DS+'/>')}
+ ],
+ fashion:[
+  {n:'ราวแขวนเสื้อ',at:'F1',svg:dSvg(78,76,'<path d="M8 8 V70 M70 8 V70 M2 72 H14 M64 72 H76" stroke="#8a8f99" stroke-width="3" stroke-linecap="round"/><path d="M6 8 H72" stroke="#8a8f99" stroke-width="3" stroke-linecap="round"/>'+
+    [18,32,46,60].map((x,i)=>'<path d="M'+x+' 8 v5" stroke="'+DK+'" stroke-width="1.5"/>'+dE(x,27,18,['👕','👚','👗','🧥'][i])).join(''))},
+  {n:'กระจกวงรี',at:'W1',svg:dSvg(36,40,'<ellipse cx="18" cy="20" rx="14" ry="18" fill="#e8f4ff" stroke="#d4a017" stroke-width="3"/><path d="M11 12 L15 8" stroke="#fff" stroke-width="2.5"/>'+dE(27,8,9,'✨'),.8)},
+  {n:'หุ่นโชว์ใส่ชุด',at:'F2',svg:dSvg(44,64,'<ellipse cx="22" cy="61" rx="12" ry="2.5" fill="'+DK+'"/><path d="M22 61 V44" stroke="'+DK+'" stroke-width="3"/>'+dE(22,30,30,'👗')+'<path d="M22 12 V16" '+DS+'/><circle cx="22" cy="8" r="6" fill="#f3d9c4" '+DS+'/>')},
+  {n:'ชั้นหมวกกับกระเป๋า',at:'W2',svg:dSvg(64,36,dE(14,20,16,'👒')+dE(33,20,16,'🎩')+dE(52,21,15,'👜')+dShelf(2,28,60))},
+  {n:'กล่องรองเท้าซ้อน',at:'F3',svg:dSvg(48,46,'<rect x="4" y="28" width="40" height="16" rx="2" fill="#f6a3c4" '+DS+'/><path d="M4 33 H44" '+DS+'/><rect x="8" y="14" width="32" height="14" rx="2" fill="#b9a3ee" '+DS+'/><path d="M8 18 H40" '+DS+'/>'+dE(24,8,13,'👠'))}
+ ],
+ toy:[
+  {n:'ชั้นตุ๊กตา',at:'F1',svg:dSvg(76,78,'<rect x="4" y="2" width="68" height="74" rx="3" fill="#ffe9a8" '+DS+'/><path d="M5 27 H71 M5 51 H71" '+DS+'/>'+
+    dE(17,16,15,'🧸')+dE(38,16,15,'🪆')+dE(59,16,15,'🤖')+dE(17,40,15,'🎲')+dE(38,40,15,'🪀')+dE(59,40,15,'🧩')+dE(17,64,15,'🚂')+dE(38,64,15,'🦖')+dE(59,64,15,'🎮'))},
+  {n:'ธงราวสามเหลี่ยม',at:'W1',svg:dBunting()},
+  {n:'ตู้คีบตุ๊กตา',at:'F2',svg:dSvg(50,64,'<rect x="4" y="8" width="42" height="32" fill="#e8f6ff" '+DS+'/>'+dE(15,33,11,'🧸')+dE(34,33,11,'🐰')+'<path d="M25 10 V20 M21 24 L25 20 L29 24" stroke="'+DK+'" stroke-width="1.5" fill="none"/>'+
+    '<rect x="2" y="2" width="46" height="8" rx="3" fill="#e0457b" '+DS+'/><rect x="4" y="40" width="42" height="22" fill="#f2c35a" '+DS+'/><rect x="30" y="47" width="10" height="6" fill="'+DK+'"/><path d="M14 52 V45" '+DS+'/><circle cx="14" cy="44" r="3" fill="#e5484d" '+DS+'/>')},
+  {n:'พวงลูกโป่ง',at:'W2',svg:dSvg(50,42,'<path d="M25 41 L14 18 M25 41 L28 14 M25 41 L40 20" stroke="'+DK+'" stroke-width="1"/>'+dE(14,12,16,'🎈')+dE(28,8,16,'🎈')+dE(40,14,16,'🎈'))},
+  {n:'กล่องของเล่นเปิดฝา',at:'F3',svg:dSvg(48,46,'<path d="M4 22 L0 8 L36 4 L44 22" fill="#a8e0a3" '+DS+'/>'+dE(16,17,14,'🎲')+dE(31,14,15,'🦆')+'<rect x="4" y="22" width="40" height="22" rx="2" fill="#8fd18a" '+DS+'/>'+dE(24,34,10,'⭐'))}
+ ],
+ weapon:[
+  {n:'ชั้นวางอาวุธ',at:'F1',svg:dSvg(76,76,'<path d="M8 74 V6 M68 74 V6" stroke="#8a5a32" stroke-width="4" stroke-linecap="round"/>'+dE(20,30,20,'🗡️')+dE(38,28,20,'⚔️')+dE(56,30,20,'🏹')+
+    '<rect x="4" y="4" width="68" height="5" rx="2" fill="#a86f3e" '+DS+'/><rect x="4" y="48" width="68" height="5" rx="2" fill="#a86f3e" '+DS+'/>'+dE(26,63,16,'🪓')+dE(50,63,16,'🔱'))},
+  {n:'โล่กับดาบไขว้',at:'W1',svg:dSvg(44,40,dE(22,20,30,'⚔️')+'<path d="M22 6 L34 10 L32 25 Q22 35 12 25 L10 10 Z" fill="#5aa9e6" '+DS+'/><circle cx="22" cy="18" r="4" fill="#f2c35a" '+DS+'/>',.82)},
+  {n:'หุ่นใส่เกราะ',at:'F2',svg:dSvg(44,64,'<rect x="10" y="58" width="24" height="5" rx="2" fill="#8a5a32" '+DS+'/><path d="M22 58 V44" stroke="'+DK+'" stroke-width="3"/>'+
+    '<path d="M10 24 L34 24 L32 44 Q22 50 12 44 Z" fill="#c0c8d4" '+DS+'/><ellipse cx="9" cy="26" rx="5" ry="4" fill="#aab4c2" '+DS+'/><ellipse cx="35" cy="26" rx="5" ry="4" fill="#aab4c2" '+DS+'/>'+
+    '<path d="M14 20 Q14 4 22 4 Q30 4 30 20 Z" fill="#c0c8d4" '+DS+'/><path d="M16 13 H28" stroke="'+DK+'" stroke-width="2"/><path d="M22 4 Q26 -2 32 1" stroke="#d4433b" stroke-width="3" fill="none" stroke-linecap="round"/>')},
+  {n:'ธงตราร้าน',at:'W2',svg:dSvg(56,40,'<path d="M2 4 H54" stroke="#8a5a32" stroke-width="3" stroke-linecap="round"/><path d="M8 4 H48 V36 L28 29 L8 36 Z" fill="#d4433b" '+DS+'/>'+dE(28,17,14,'⚔️'))},
+  {n:'ทั่งตีเหล็กกับค้อน',at:'F3',svg:dSvg(48,42,'<path d="M4 14 L40 14 Q46 14 46 18 L34 20 L30 28 L36 36 L12 36 L18 28 L14 20 L6 20 Q2 18 4 14 Z" fill="#6b7280" '+DS+'/><rect x="9" y="36" width="30" height="5" rx="1" fill="#4b5260" '+DS+'/>'+dE(32,7,14,'🔨'))}
+ ]
+};
+const decorHtml=(sid,lvl)=>DECO[sid].slice(0,lvl).map(d=>'<div class="dp" style="'+DSLOT[d.at]+'" title="'+esc(d.n)+'">'+d.svg+'</div>').join('');
 const SH={}; SHOPS.forEach(s=>SH[s.id]=s);
 const PROD={}; SHOPS.forEach(s=>PRODUCTS[s.id].forEach((d,i)=>{const id=s.id+'-'+i; PROD[id]=Object.assign({},d,{id:id,shop:s,i:i});}));
 const LS='saki-shop-v1', LSB='saki-shop-backup-v1', LSA='saki-shop-art-v1';
@@ -654,11 +736,11 @@ function checkPairs(quiet){
   });
 }
 // one customer, one item. `forced` = a given customer (the partner of a sweet pair), `together` = shopping as a pair
-function visit(sid,now,forced,together){
+function visit(sid,now,forced,together,seen){
   const sh=S.shops[sid];
   let c=forced;
   if(!c){
-    const pool=ALLC.filter(x=>S.custs[x.id].met&&favsIn(x,sid).length);
+    const pool=ALLC.filter(x=>S.custs[x.id].met&&favsIn(x,sid).length&&!(seen&&seen.has(x.id)));
     if(!pool.length) return null;
     let r=Math.random()*pool.reduce((a,x)=>a+x.w,0); c=pool[0];
     for(const x of pool){r-=x.w;if(r<0){c=x;break;}}
@@ -693,10 +775,11 @@ function visit(sid,now,forced,together){
   return {c:c,got:got,res:res,earned:earned,heart:heart,loveUp:loveUp,together:!!together,want:mine[Math.floor(Math.random()*mine.length)]};
 }
 // a visit plus, for a sweet pair, the partner shopping alongside
-function visitGroup(sid,now){
-  const r=visit(sid,now); if(!r) return [];
+function visitGroup(sid,now,seen){
+  const r=visit(sid,now,null,false,seen); if(!r) return [];
   const out=[r];
   if(r.together){const r2=visit(sid,now,CU[r.c.partner],true); if(r2) out.push(r2);}
+  if(seen) out.forEach(x=>{seen.add(x.c.id);if(x.together) seen.add(x.c.partner);});
   return out;
 }
 
@@ -763,7 +846,7 @@ const A={
   'upgrade-shop'(d){const sh=S.shops[d.id];if(sh.lvl>=MAX_LV) return;if(!spend(shopUpCost(d.id)))return;
     sh.lvl++;sh.slots.push(null);markDirty(true);renderAll();
     const newly=PRODUCTS[d.id].map((x,i)=>i).filter(i=>P_LVL[i]===sh.lvl);
-    modalQ.push('<div style="font-size:50px">'+SH[d.id].ic+'</div><h3>'+SH[d.id].name+' Lv.'+sh.lvl+'</h3><p>ได้ชั้นวางเพิ่ม 1 ช่อง รถขนได้ '+truckCap(d.id)+' กล่อง กล่องใหญ่ขึ้น ส่งเร็วขึ้น ลิ้นชักใหญ่ขึ้น</p><p>หน้าร้านมีของตกแต่งเพิ่มด้วย '+(DECOR[sh.lvl-1]||'')+'</p>'+(newly.length?'<p>ปลดล็อกสินค้าใหม่ได้แล้ว: <b>'+newly.map(i=>look(d.id+'-'+i,1).name).join(', ')+'</b></p>':''));showQueued();},
+    modalQ.push('<div style="font-size:50px">'+SH[d.id].ic+'</div><h3>'+SH[d.id].name+' Lv.'+sh.lvl+'</h3><p>ได้ชั้นวางเพิ่ม 1 ช่อง รถขนได้ '+truckCap(d.id)+' กล่อง กล่องใหญ่ขึ้น ส่งเร็วขึ้น ลิ้นชักใหญ่ขึ้น</p><p>หน้าร้านมีของตกแต่งใหม่: <b>'+esc(DECO[d.id][sh.lvl-1].n)+'</b></p>'+(newly.length?'<p>ปลดล็อกสินค้าใหม่ได้แล้ว: <b>'+newly.map(i=>look(d.id+'-'+i,1).name).join(', ')+'</b></p>':''));showQueued();},
   collect(d){const sh=S.shops[d.id], n=sh.reg;if(n<=0){toast('ลิ้นชักยังว่างอยู่');return;}
     sh.reg=0;S.coins+=n;S.stats.earned+=n;markDirty(true);floatCoin('+'+fmt(n));updateLive();},
   book(){openBook();}, 'book-fam'(d){bookFam=d.id;renderBook();},
@@ -816,7 +899,7 @@ function renderShop(){
    '<section class="front" style="--shop:'+s.col+'">'+
      '<div class="awning"></div>'+
      '<div class="sign"><span>'+s.ic+'</span><span>'+s.name+'</span><span class="lv">Lv.'+sh.lvl+'</span></div>'+
-     '<div class="scene" id="floor"><div class="decor" aria-hidden="true">'+DECOR[sh.lvl-1]+'</div><div class="keeper" aria-hidden="true">'+avatar('saki')+'</div><div class="counter"></div></div>'+
+     '<div class="scene" id="floor"><div class="decor" aria-hidden="true">'+decorHtml(S.cur,sh.lvl)+'</div><div class="keeper" aria-hidden="true">'+avatar('saki')+'</div><div class="counter"></div></div>'+
      '<div class="reg" id="reg"><span style="font-size:24px" aria-hidden="true">💰</span><div class="reg-info"><div class="t">ลิ้นชัก <span id="regAmt" class="num">0</span> <small style="color:var(--muted)">/ <span id="regCap" class="num"></span></small></div><div class="reg-bar" id="regBar"><i></i></div></div>'+
      '<button class="btn gold" id="collectBtn" data-act="collect" data-id="'+s.id+'">เก็บเงิน</button></div>'+
    '</section>'+
@@ -932,7 +1015,7 @@ function updateLive(){
   }
 }
 function walk(r){
-  const floor=$('#floor'); if(!floor||floor.querySelectorAll('.walker').length>=6) return;
+  const floor=$('#floor'); if(!floor||floor.querySelectorAll('.walker').length>=MAX_GROUPS*2) return;
   const w=document.createElement('div'); w.className='walker';
   const em=document.createElement('span'); em.className='who'; em.innerHTML=avatar(r.c.id); if(r.together) w.classList.add('pair');
   const b=document.createElement('span'); b.className='bubble';
@@ -1144,7 +1227,19 @@ async function initCloud(){
 
 // ---------- Loop ----------
 const nextArr={};
-function groupSize(){const r=Math.random();return r<0.6?1:r<0.95?2:3;}   // avg 1.45 (was 1.65) — มจ 2026-12-07: a bit less busy, sweet pairs already come as two
+// มจ 2026-12-07 (round 2): at most 2 groups at a time (a group = 1 customer, or a pair/family of 2 → at most 4 people),
+// and no fixed rhythm: 1 or 2 groups at random, and the wait until the next arrival is random too (short bursts and quiet spells).
+// Same average flow as before (~1.45 groups every ~9 s). The shortest wait (6 s) is longer than a visit on screen,
+// so the floor never holds more than one arrival.
+const MAX_GROUPS=2;
+function groupSize(){return Math.random()<0.55?1:2;}
+function nextGap(){return 6000+Math.min(14000,-3000*Math.log(1-Math.random()));}   // 6–20 s, mostly 6–12 s, mean ≈ 9 s
+// one arrival: 1-2 groups, never the same customer twice → 1 to 4 visits
+function arrive(sid,now){
+  const n=groupSize(), seen=new Set(), out=[];
+  for(let g=0;g<n;g++){const rs=visitGroup(sid,now,seen); if(!rs.length) break; out.push(...rs);}
+  return out;
+}
 function tick(){
   if(document.hidden||!S) return;
   const now=Date.now();
@@ -1157,18 +1252,12 @@ function tick(){
     if(deliver(s.id,now,false)) changed=true;
     if(!nextArr[s.id]) nextArr[s.id]=now+rnd(2000,5000);
     if(now>=nextArr[s.id]){
-      // customers arrive in small groups (1-3), each buys at most one favourite item
-      nextArr[s.id]=now+rnd(7000,11000);
-      const n=groupSize();
-      for(let g=0,k=0;g<n;g++){
-        const rs=visitGroup(s.id,now);
-        if(!rs.length) break;
-        rs.forEach(r=>{
-          if(r.got.length) changed=true;
-          if(s.id===S.cur&&S.shops[s.id].open){const delay=k*450;setTimeout(()=>walk(r),delay);}
-          k++;
-        });
-      }
+      // 1 or 2 groups arrive (never the same customer twice), each customer buys at most one favourite item
+      nextArr[s.id]=now+nextGap();
+      arrive(s.id,now).forEach((r,k)=>{
+        if(r.got.length) changed=true;
+        if(s.id===S.cur&&S.shops[s.id].open) setTimeout(()=>walk(r),k*450);
+      });
     }
   });
   if(changed) markDirty(false);
@@ -1200,7 +1289,7 @@ function start(data){
   setInterval(tick,300);
   setInterval(()=>{if(dirty) flush();},20000);
   if(window.claude&&window.claude.hot&&typeof window.claude.hot.snapshot==='function'){try{window.claude.hot.snapshot(()=>({S:S}));}catch(e){}}
-  window.__game={get S(){return S;},set S(v){S=v;},renderAll:renderAll,A:A,need:need,cap:cap,price:price,stockCost:stockCost,flush:flush,tick:tick,visit:visit,visitGroup:visitGroup,CUSTOMERS:CUSTOMERS,PAIRS:PAIRS,SPECIALS:SPECIALS,HT:HT,ALLC:ALLC,GROUPS:GROUPS,CU:CU,PROD:PROD,migrate:migrate,bonded:bonded,checkUnlocks:checkUnlocks,onArtPicked:onArtPicked,A:A,get localArt(){return localArt;},setArtTarget:k=>{artTarget=k;},setAssets:ns=>{assetsNS=ns;},renderBook:renderBook,clearModals:()=>{modalQ.length=0;}};
+  window.__game={get S(){return S;},set S(v){S=v;},renderAll:renderAll,A:A,need:need,cap:cap,price:price,stockCost:stockCost,flush:flush,tick:tick,visit:visit,visitGroup:visitGroup,arrive:arrive,groupSize:groupSize,nextGap:nextGap,DECO:DECO,CUSTOMERS:CUSTOMERS,PAIRS:PAIRS,SPECIALS:SPECIALS,HT:HT,ALLC:ALLC,GROUPS:GROUPS,CU:CU,PROD:PROD,migrate:migrate,bonded:bonded,checkUnlocks:checkUnlocks,onArtPicked:onArtPicked,A:A,get localArt(){return localArt;},setArtTarget:k=>{artTarget=k;},setAssets:ns=>{assetsNS=ns;},renderBook:renderBook,clearModals:()=>{modalQ.length=0;}};
   initCloud();
 }
 const hot=window.claude&&window.claude.hot;
