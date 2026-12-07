@@ -174,6 +174,14 @@ h2{font-family:var(--f-display);font-size:19px;font-weight:700;margin:0 0 8px;te
 .tot{flex:1;min-width:120px;font-size:14px}
 /* Menu */
 .menu{display:flex;flex-direction:column;gap:10px}
+.menu-note{margin:0;font-size:13px;color:var(--muted)}
+.rec-btn{background:#fff;border-color:var(--line)}
+.rec-btn.on{background:#fff4c7;border-color:#e0a91c;box-shadow:0 3px 0 #e0a91c;font-weight:600}
+.prod.is-rec{border-color:#e0a91c;background:#fffbe9}
+.slot.is-rec{border-color:#e0a91c;background:#fffbe9}
+.rec-badge{font-size:12px;font-weight:600;background:#fff4c7;border:1.5px solid #e0a91c;border-radius:999px;padding:0 8px;line-height:1.6}
+.rec-tag{font-family:var(--f-body);font-size:13px;font-weight:600;background:#fff4c7;border:1.5px solid #e0a91c;border-radius:999px;padding:0 10px}
+.rec-tag[hidden]{display:none}
 .prod{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 12px}
 .prod.locked{background:#f1f5f8}
 .prod .info{min-width:0;display:flex;flex-direction:column;gap:3px}
@@ -428,6 +436,8 @@ const HT=[
 const SP_TIP=2, SP_W=3, SP_GIFT=10;                   // special customers: pay x2 (x3 together), rarer, family gift ❤️10
 const P_TIP=[1,1.3,1.7], P_W=[10,7,5];                 // later pairs pay more and come a little less often
 const LOVE=[5,15,30];                                  // love needed for love level 1, 2, 3 (delighted)
+const REC_BOOST=5;                                     // customers who like a shop's recommended item come x5 as often (มจ 2026-12-08)
+const REC_MS=3*60e3, REC_CD=5*60e3;                    // a recommendation lasts 3 min, then the shop waits 5 min before the next (มจ 2026-12-08)
 const PAIR_TIP=1.5;                                    // a sweet pair shopping together pays x1.5
 const SHOP_IDS=SHOPS.map(s=>s.id), FIRST=SHOP_IDS[0];
 const CUSTOMERS=[], PAIRS=[];
@@ -611,7 +621,7 @@ let S=null;
 // The save of this game: v1, marked game:'saki' so it can never be mixed up with another game's save
 function newState(){
   const s={v:2,game:'saki',coins:150,hearts:3,xp:0,level:1,lastTick:Date.now(),savedAt:0,cur:FIRST,shops:{},prods:{},custs:{},art:{},bonds:{},stats:{sold:0,earned:0}};
-  SHOPS.forEach(sh=>{s.shops[sh.id]={open:sh.id===FIRST,lvl:1,reg:0,slots:[null,null],stock:{},truck:null};});
+  SHOPS.forEach(sh=>{s.shops[sh.id]={open:sh.id===FIRST,lvl:1,reg:0,slots:[null,null],stock:{},truck:null,rec:null,recEnd:0};});
   Object.keys(PROD).forEach(id=>{s.prods[id]={u:id===FIRST+'-0',tier:1,sold:0};});
   ALLC.forEach(c=>{s.custs[c.id]={met:!c.sp&&c.grp.shop===FIRST&&c.pi===0,visits:0,love:0};});
   s.shops[FIRST].slots[0]={p:FIRST+'-0'};
@@ -638,6 +648,8 @@ function migrate(o){
     const t=src.truck;
     x.truck=(t&&typeof t==='object'&&t.items&&typeof t.items==='object'&&+t.end>0)?{items:Object.assign({},t.items),end:+t.end,start:+t.start||+t.end}:null;
     x.reg=+x.reg||0; x.open=!!x.open;
+    x.rec=(typeof src.rec==='string'&&PROD[src.rec]&&PROD[src.rec].shop.id===sh.id)?src.rec:null;
+    x.recEnd=Math.min(Math.max(0,+src.recEnd||0),Date.now()+REC_MS); if(x.rec&&!(x.recEnd>Date.now())) x.rec=null;
     s.shops[sh.id]=x;
   });
   s.v=2;
@@ -645,6 +657,7 @@ function migrate(o){
   s.shops[FIRST].open=true;
   s.prods={}; Object.keys(PROD).forEach(id=>{const x=o.prods&&o.prods[id]; s.prods[id]=(x&&typeof x==='object')?{u:!!x.u,tier:Math.min(4,Math.max(1,x.tier|0||1)),sold:Math.max(0,x.sold|0)}:b.prods[id];});
   s.prods[FIRST+'-0'].u=true; SHOP_IDS.forEach(id=>{if(s.shops[id].open) s.prods[id+'-0'].u=true;});
+  SHOP_IDS.forEach(id=>{const r=s.shops[id].rec;if(r&&!s.prods[r].u) s.shops[id].rec=null;});   // only an unlocked item can be recommended
   s.custs={};
   ALLC.forEach(c=>{const x=(o.custs&&o.custs[c.id])||{};s.custs[c.id]={met:!!(x.met||b.custs[c.id].met),visits:Math.max(0,x.visits|0),love:Math.max(0,x.love|0)};});
   // Keep the pair chain honest: a pair is met only when the pair before it is fully delighted
@@ -677,6 +690,9 @@ function look(pid,tier){const t=PROD[pid].t[(tier||S.prods[pid].tier)-1];return 
 function plate(pid,tier,cls){tier=tier||S.prods[pid].tier;const l=look(pid,tier);
   return '<span class="plate t'+tier+(cls?' '+cls:'')+'" aria-hidden="true"><span class="main">'+l.e+'</span>'+(l.top?'<span class="top">'+l.top+'</span>':'')+'</span>';}
 const truckCap=id=>3+S.shops[id].lvl;
+const recOn=(sh,now)=>!!(sh.rec&&now<sh.recEnd);
+const recWait=(sh,now)=>recOn(sh,now)?0:Math.max(0,(sh.recEnd||0)+REC_CD-now);
+const recState=(sh,now)=>recOn(sh,now)?'on':recWait(sh,now)>0?'cd':'free';
 const stockOf=(sid,pid)=>S.shops[sid].stock[pid]||0;
 const stockCap=pid=>batch(pid)*(S.shops[PROD[pid].shop.id].lvl+1);
 const favsIn=(c,sid)=>c.fav.filter(p=>PROD[p]&&PROD[p].shop.id===sid);
@@ -742,8 +758,9 @@ function visit(sid,now,forced,together,seen){
   if(!c){
     const pool=ALLC.filter(x=>S.custs[x.id].met&&favsIn(x,sid).length&&!(seen&&seen.has(x.id)));
     if(!pool.length) return null;
-    let r=Math.random()*pool.reduce((a,x)=>a+x.w,0); c=pool[0];
-    for(const x of pool){r-=x.w;if(r<0){c=x;break;}}
+    const boost=recOn(sh,now), wt=x=>x.w*(boost&&x.fav.indexOf(sh.rec)>=0?REC_BOOST:1);
+    let r=Math.random()*pool.reduce((a,x)=>a+wt(x),0); c=pool[0];
+    for(const x of pool){r-=wt(x);if(r<0){c=x;break;}}
     const mate=CU[c.partner];
     together=(c.sp||bonded(c.pair))&&favsIn(mate,sid).length>0;
   }
@@ -815,6 +832,18 @@ const A={
     const first=GROUPS.find(g=>g.shop===s.id).pairs[0];
     modalQ.push('<div style="font-size:56px">'+s.ic+'</div><h3>เปิด'+s.name+'แล้ว!</h3><p>เริ่มจากวางสินค้าชิ้นแรกบนชั้นวางได้เลย</p><div class="morph">'+first.m.map(m=>avatar(m.id,'lg')).join('')+'</div><p>ลูกค้าคู่แรกของร้าน: <b>'+esc(first.name)+'</b> ('+esc(pairNames(first))+')</p>');showQueued();},
   slot(d){openPicker(+d.idx);},
+  rec(d,el){const pid=d.pid; if(!PROD[pid]||!S.prods[pid]||!S.prods[pid].u) return; const sh=S.shops[PROD[pid].shop.id], now=Date.now();
+    if(recOn(sh,now)){
+      if(sh.rec!==pid){toast('กำลังแนะนำ '+look(sh.rec).name+' อยู่ อีก '+fmtTime(sh.recEnd-now));return;}
+      if(el&&!el.classList.contains('armed')){el.classList.add('armed','danger');el.textContent='เลิกก่อนเวลา? ต้องพัก '+(REC_CD/60e3)+' นาที กดอีกครั้ง';
+        clearTimeout(el._t);el._t=setTimeout(()=>{lastMenuSig='';renderMenu();},5000);return;}
+      sh.rec=null; sh.recEnd=now; markDirty(true); lastMenuSig=''; renderShelves(true); renderMenu(); updateLive();
+      toast('เลิกแนะนำแล้ว แนะนำใหม่ได้อีก '+fmtTime(REC_CD)); return;}
+    const w=recWait(sh,now); if(w>0){toast('รออีก '+fmtTime(w)+' ถึงจะแนะนำใหม่ได้');return;}
+    sh.rec=pid; sh.recEnd=now+REC_MS; markDirty(true); renderShelves(true); renderMenu(); updateLive();
+    {const n=ALLC.filter(c=>S.custs[c.id].met&&c.fav.indexOf(pid)>=0).length;
+      toast('⭐ '+look(pid).name+' เป็นสินค้าแนะนำแล้ว'+(n?' ลูกค้าที่ชอบ '+n+' คนจะแวะมาบ่อยขึ้น '+(REC_MS/60e3)+' นาที':' (ยังไม่มีลูกค้าที่เจอแล้วชอบชิ้นนี้)')+(sh.slots.some(s=>s&&s.p===pid)?'':' อย่าลืมวางบนชั้นด้วยนะ'));}
+  },
   place(d){const i=+d.idx, sh=S.shops[S.cur];
     if(d.pid==='none'){sh.slots[i]=null;}
     else{ if(!S.prods[d.pid]||!S.prods[d.pid].u) return;
@@ -898,7 +927,7 @@ function renderShop(){
   $('#shopView').innerHTML=
    '<section class="front" style="--shop:'+s.col+'">'+
      '<div class="awning"></div>'+
-     '<div class="sign"><span>'+s.ic+'</span><span>'+s.name+'</span><span class="lv">Lv.'+sh.lvl+'</span></div>'+
+     '<div class="sign"><span>'+s.ic+'</span><span>'+s.name+'</span><span class="lv">Lv.'+sh.lvl+'</span><span class="rec-tag" id="recTag" hidden></span></div>'+
      '<div class="scene" id="floor"><div class="decor" aria-hidden="true">'+decorHtml(S.cur,sh.lvl)+'</div><div class="keeper" aria-hidden="true">'+avatar('saki')+'</div><div class="counter"></div></div>'+
      '<div class="reg" id="reg"><span style="font-size:24px" aria-hidden="true">💰</span><div class="reg-info"><div class="t">ลิ้นชัก <span id="regAmt" class="num">0</span> <small style="color:var(--muted)">/ <span id="regCap" class="num"></span></small></div><div class="reg-bar" id="regBar"><i></i></div></div>'+
      '<button class="btn gold" id="collectBtn" data-act="collect" data-id="'+s.id+'">เก็บเงิน</button></div>'+
@@ -911,17 +940,19 @@ function renderShop(){
 function renderShelves(force){
   const el=$('#shelves'); if(!el) return;
   const sh=S.shops[S.cur];
-  const sig=sh.slots.map(s=>{const st=slotState(s,S.cur);return st+(s?s.p+S.prods[s.p].tier:'');}).join('|');
+  const sig=sh.slots.map(s=>{const st=slotState(s,S.cur);return st+(s?s.p+S.prods[s.p].tier:'');}).join('|')+'|'+(recOn(sh,Date.now())?sh.rec:'');
   if(!force&&sig===lastShelfSig) return; lastShelfSig=sig;
   el.innerHTML=sh.slots.map((s,i)=>{
     const st=slotState(s,S.cur);
     if(st==='empty') return '<div class="slot empty"><button class="slot-main" data-act="slot" data-idx="'+i+'"><span class="plus">＋</span><span class="nm">วางสินค้า</span><span class="st">ชั้นที่ '+(i+1)+'</span></button></div>';
     const l=look(s.p);
     const inner=st==='ready'?'<span class="st">ในคลัง <b data-q="'+s.p+'" class="num">'+stockOf(S.cur,s.p)+'</b> ชิ้น · 🪙'+fmt(price(s.p))+'</span>':'<span class="st">ของหมด! สั่งเพิ่มที่รถส่งของ</span>';
-    return '<div class="slot'+(st==='out'?' out':'')+'"><button class="slot-main" data-act="slot" data-idx="'+i+'" aria-label="เปลี่ยนสินค้าบนชั้นที่ '+(i+1)+'">'+plate(s.p,0,st==='out'?'dim':'')+'<span class="nm">'+l.name+'</span>'+inner+'</button></div>';
+    const rec=s.p===sh.rec&&recOn(sh,Date.now());
+    return '<div class="slot'+(st==='out'?' out':'')+(rec?' is-rec':'')+'"><button class="slot-main" data-act="slot" data-idx="'+i+'" aria-label="เปลี่ยนสินค้าบนชั้นที่ '+(i+1)+'">'+(rec?'<span class="rec-badge">⭐ แนะนำ</span>':'')+plate(s.p,0,st==='out'?'dim':'')+'<span class="nm">'+l.name+'</span>'+inner+'</button></div>';
   }).join('');
   const hint=$('#shelfHint');
-  if(hint) hint.innerHTML=(S.stats.sold<40)?'<div class="hint">👆 ชั้นวางเลือกว่าจะขายอะไร (แตะเพื่อเปลี่ยนได้ฟรี) ของจะถูกดึงจากคลังมาขายเอง ของใกล้หมดก็กด "สั่งของ" ให้รถไปรับมาเก็บในคลังไว้ล่วงหน้า แล้วอย่าลืมกด "เก็บเงิน" นะ</div>':'';
+  const recOff=recOn(sh,Date.now())&&!sh.slots.some(s=>s&&s.p===sh.rec)?'<div class="hint rec-warn">⭐ '+look(sh.rec).name+' เป็นสินค้าแนะนำ แต่ยังไม่ได้วางบนชั้น ลูกค้าที่มาเพราะของแนะนำจะซื้อของชิ้นนั้นไม่ได้</div>':'';
+  if(hint) hint.innerHTML=recOff+((S.stats.sold<40)?'<div class="hint">👆 ชั้นวางเลือกว่าจะขายอะไร (แตะเพื่อเปลี่ยนได้ฟรี) ของจะถูกดึงจากคลังมาขายเอง ของใกล้หมดก็กด "สั่งของ" ให้รถไปรับมาเก็บในคลังไว้ล่วงหน้า แล้วอย่าลืมกด "เก็บเงิน" นะ</div>':'');
   updateShelfLive();
 }
 function updateShelfLive(){
@@ -934,6 +965,9 @@ function updateShelfLive(){
   const rc=$('#rushCost'), rb=$('#rushBtn');
   if(t&&rc){const c=rushCost(t);rc.textContent=c;rb.classList.toggle('short',S.hearts<c);}
   document.querySelectorAll('[data-hearts]').forEach(e=>{e.textContent=fmt(S.hearts);});
+  const rsh=S.shops[S.cur], rt=$('#recTag'), on=recOn(rsh,now);
+  if(rt){rt.hidden=!on; if(on) rt.textContent='⭐ แนะนำ '+look(rsh.rec).e+' '+fmtTime(rsh.recEnd-now);}
+  document.querySelectorAll('[data-rect]').forEach(e=>{e.textContent=fmtTime(e.dataset.rect==='on'?rsh.recEnd-now:recWait(rsh,now));});
 }
 function renderTruck(force){
   const el=$('#truck'); if(!el) return;
@@ -959,11 +993,12 @@ function prodSig(pid){const p=S.prods[pid], d=PROD[pid];
 function renderMenu(){
   const el=$('#menu'); if(!el) return;
   const ids=PRODUCTS[S.cur].map((x,i)=>S.cur+'-'+i);
-  const sig=ids.map(prodSig).join('|')+'|'+ALLC.filter(c=>S.custs[c.id].met).length;
+  const rsh=S.shops[S.cur], rnow=Date.now(), rst=recState(rsh,rnow), rec=rst==='on'?rsh.rec:null;
+  const sig=ids.map(prodSig).join('|')+'|'+ALLC.filter(c=>S.custs[c.id].met).length+'|'+rst+(rec||'');
   const fans=pid=>{const f=ALLC.filter(c=>c.fav.indexOf(pid)>=0), met=f.filter(c=>S.custs[c.id].met);
     return '<span class="fans">ลูกค้าที่ชอบ: <b>'+(met.map(c=>avatar(c.id,'xs')).join('')||'—')+'</b>'+(f.length>met.length?' +ยังไม่เจออีก '+(f.length-met.length):'')+'</span>';};
   if(sig!==lastMenuSig){ lastMenuSig=sig;
-    el.innerHTML=ids.map(pid=>{
+    el.innerHTML='<p class="menu-note">⭐ เลือก<b>สินค้าแนะนำ</b>ได้ร้านละ 1 อย่าง ลูกค้าที่ชอบของชิ้นนั้นจะแวะมาบ่อยขึ้น ×'+REC_BOOST+' นาน '+(REC_MS/60e3)+' นาที แล้วพัก '+(REC_CD/60e3)+' นาทีก่อนแนะนำใหม่</p>'+ids.map(pid=>{
       const p=S.prods[pid], d=PROD[pid], shLv=S.shops[d.shop.id].lvl;
       if(!p.u){
         const lvOk=shLv>=P_LVL[d.i];
@@ -977,8 +1012,10 @@ function renderMenu(){
       else { const req=UP_SOLD[t], ok=p.sold>=req;
         row='<span class="next">'+plate(pid,t+1,'sm sil')+'ร่างถัดไป ???</span>'+
           '<button class="btn sm '+(ok?'primary':'')+'" data-act="upgrade-prod" data-pid="'+pid+'"'+(!ok||S.coins<upCost(pid)?' disabled':'')+'>'+(ok?'อัปเกรด 🪙'+fmt(upCost(pid)):'ขายอีก <span data-left="'+pid+'" class="num">'+(req-p.sold)+'</span> ชิ้น')+'</button>'; }
-      return '<div class="prod">'+plate(pid)+'<div class="info"><span class="nm">'+look(pid).name+'</span><span class="stars" aria-label="ขั้น '+t+' จาก 4">'+stars(t)+'</span>'+
-        '<span class="line">ขายชิ้นละ 🪙'+fmt(price(pid))+' · ขายไปแล้ว <span data-sold="'+pid+'" class="num">'+fmt(p.sold)+'</span> ชิ้น</span>'+fans(pid)+'<div class="row">'+row+'</div></div></div>';
+      const on=rec===pid, recRow='<div class="row"><button class="btn sm rec-btn'+(on?' on':'')+'" data-act="rec" data-pid="'+pid+'" aria-pressed="'+on+'"'+(rst!=='free'&&!on?' disabled':'')+'>'+
+        (on?'⭐ แนะนำอยู่ <span data-rect="on" class="num">'+fmtTime(rsh.recEnd-rnow)+'</span> · แตะเพื่อเลิก':rst==='cd'?'⏳ แนะนำใหม่ได้ใน <span data-rect="cd" class="num">'+fmtTime(recWait(rsh,rnow))+'</span>':'☆ ตั้งเป็นสินค้าแนะนำ')+'</button></div>';
+      return '<div class="prod'+(on?' is-rec':'')+'">'+plate(pid)+'<div class="info"><span class="nm">'+look(pid).name+'</span><span class="stars" aria-label="ขั้น '+t+' จาก 4">'+stars(t)+'</span>'+
+        '<span class="line">ขายชิ้นละ 🪙'+fmt(price(pid))+' · ขายไปแล้ว <span data-sold="'+pid+'" class="num">'+fmt(p.sold)+'</span> ชิ้น</span>'+fans(pid)+'<div class="row">'+row+'</div>'+recRow+'</div></div>';
     }).join('');
   }
   el.querySelectorAll('[data-sold]').forEach(e=>{e.textContent=fmt(S.prods[e.dataset.sold].sold);});
@@ -1249,6 +1286,7 @@ function tick(){
   let changed=false;
   SHOPS.forEach(s=>{
     if(!S.shops[s.id].open) return;
+    const rs=S.shops[s.id]; if(rs.rec&&now>=rs.recEnd){rs.rec=null;changed=true;toast('⭐ หมดเวลาแนะนำที่'+s.name+' อีก '+fmtTime(rs.recEnd+REC_CD-now)+' แนะนำใหม่ได้');}
     if(deliver(s.id,now,false)) changed=true;
     if(!nextArr[s.id]) nextArr[s.id]=now+rnd(2000,5000);
     if(now>=nextArr[s.id]){
@@ -1289,7 +1327,7 @@ function start(data){
   setInterval(tick,300);
   setInterval(()=>{if(dirty) flush();},20000);
   if(window.claude&&window.claude.hot&&typeof window.claude.hot.snapshot==='function'){try{window.claude.hot.snapshot(()=>({S:S}));}catch(e){}}
-  window.__game={get S(){return S;},set S(v){S=v;},renderAll:renderAll,A:A,need:need,cap:cap,price:price,stockCost:stockCost,flush:flush,tick:tick,visit:visit,visitGroup:visitGroup,arrive:arrive,groupSize:groupSize,nextGap:nextGap,DECO:DECO,CUSTOMERS:CUSTOMERS,PAIRS:PAIRS,SPECIALS:SPECIALS,HT:HT,ALLC:ALLC,GROUPS:GROUPS,CU:CU,PROD:PROD,migrate:migrate,bonded:bonded,checkUnlocks:checkUnlocks,onArtPicked:onArtPicked,A:A,get localArt(){return localArt;},setArtTarget:k=>{artTarget=k;},setAssets:ns=>{assetsNS=ns;},renderBook:renderBook,clearModals:()=>{modalQ.length=0;}};
+  window.__game={get S(){return S;},set S(v){S=v;},renderAll:renderAll,A:A,need:need,cap:cap,price:price,stockCost:stockCost,flush:flush,tick:tick,visit:visit,visitGroup:visitGroup,REC_BOOST:REC_BOOST,REC_MS:REC_MS,REC_CD:REC_CD,arrive:arrive,groupSize:groupSize,nextGap:nextGap,DECO:DECO,CUSTOMERS:CUSTOMERS,PAIRS:PAIRS,SPECIALS:SPECIALS,HT:HT,ALLC:ALLC,GROUPS:GROUPS,CU:CU,PROD:PROD,migrate:migrate,bonded:bonded,checkUnlocks:checkUnlocks,onArtPicked:onArtPicked,A:A,get localArt(){return localArt;},setArtTarget:k=>{artTarget=k;},setAssets:ns=>{assetsNS=ns;},renderBook:renderBook,clearModals:()=>{modalQ.length=0;}};
   initCloud();
 }
 const hot=window.claude&&window.claude.hot;

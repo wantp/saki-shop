@@ -1,7 +1,7 @@
 // Service worker for the phone-app copy of "ร้านของซากิ".
 // The page itself is network-first so a new version arrives whenever the phone is online;
 // everything else (pictures, icons, Google Fonts) is cache-first so the game also opens offline.
-const VERSION = 'saki-186f809fc8';
+const VERSION = 'saki-6bb065c147';
 const CORE = ["./","./index.html","./manifest.webmanifest","./icon-192.png","./icon-512.png","./ht/aiyumu.webp","./ht/ampie.webp","./ht/bewji.webp","./ht/bibi.webp","./ht/htpoppy.webp","./ht/karin.webp","./ht/kirari.webp","./ht/liz.webp","./ht/marchi.webp","./ht/mingming.webp","./ht/peachi.webp","./ht/rabu.webp","./ht/thres.webp","./ht/uta.webp","./ht/vize.webp","./ht/zinzin.webp"];
 
 self.addEventListener('install', e => {
