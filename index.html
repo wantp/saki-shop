@@ -1,0 +1,1212 @@
+<!doctype html>
+<html lang="th"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#fbdde6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+</head><body>
+<title>ร้านของซากิ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
+<style>
+/* Layout: Saki's street of shops — sticky coin HUD, a scrollable row of shopfronts, then the open shop: storefront scene (Saki behind the counter), shelves, menu, expansion. Customers are ship pairs; every character and Saki can wear the player's own drawing. Saki's colours by choice: pink ground (her hair), sky-blue controls and white cards (her blue-white outfit). */
+:root{
+  --sky:#fbdde6; --sky-2:#fff4f7; --ink:#3a2440; --muted:#7a5d78; --card:#ffffff; --line:#f0d5de;
+  --accent:#3b8fdd; --accent-dk:#2463a8; --accent-soft:#e4f1fd;
+  --coin:#d99a00; --coin-soft:#fff3cc; --good:#1c9467; --bad:#d4433b; --bad-soft:#fde8e6;
+  --f-display:'Mali','IBM Plex Sans Thai',system-ui,sans-serif;
+  --f-body:'IBM Plex Sans Thai',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:light;
+}
+html,body{height:auto}
+body{background:linear-gradient(var(--sky) 0,var(--sky-2) 460px) var(--sky-2);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--sky)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main.wrap{padding-block:14px 110px;display:flex;flex-direction:column;gap:18px}
+h2{font-family:var(--f-display);font-size:19px;font-weight:700;margin:0 0 8px;text-wrap:balance}
+.num{font-variant-numeric:tabular-nums}
+
+/* HUD */
+.hud{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:var(--sky);border-bottom:2px solid #f0bccb}
+.hud .wrap{display:flex;align-items:center;gap:10px;padding-block:8px}
+.pill{display:flex;align-items:center;gap:6px;background:var(--card);border:2px solid var(--ink);border-radius:999px;padding:3px 12px 3px 6px;font-weight:600;min-width:0}
+.pill .ic{font-size:18px}
+.coins{color:var(--ink)}
+.pill{flex:none}
+.lvl .txt{white-space:nowrap}
+.hud-gap{flex:1}
+.hud .wrap{gap:8px}
+.xpbar{height:5px;background:#f0bccb}
+.xpbar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+@media (max-width:400px){.hud .wrap{gap:5px}.pill{padding:3px 9px 3px 5px;font-size:14px}.pill .ic{font-size:16px}.iconbtn{width:36px;height:36px;font-size:17px}}
+@media (max-width:380px){.hud .wrap{gap:4px}.pill{padding:3px 7px 3px 4px;font-size:13px;gap:4px}.pill .ic{font-size:15px}.iconbtn{width:33px;height:33px;font-size:16px}}
+.iconbtn{background:var(--card);border:2px solid var(--ink);border-radius:12px;width:40px;height:40px;font-size:19px;cursor:pointer;display:grid;place-items:center;flex:none;box-shadow:0 3px 0 var(--ink)}
+.iconbtn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.save-ic{font-size:13px;color:var(--muted);flex:none}
+
+/* Street */
+.street-wrap{padding-block:0}
+.street{position:relative;display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:thin}
+.chip{flex:none;display:flex;align-items:center;gap:6px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:6px 12px;cursor:pointer;font-weight:600;white-space:nowrap}
+.chip .ic{font-size:20px}
+.chip.on{border-color:var(--ink);box-shadow:0 3px 0 var(--ink);background:#fff}
+.chip.locked{color:var(--muted);background:#eef3f7}
+.chip.locked .ic{filter:grayscale(1);opacity:.6}
+.chip.can{border-color:var(--coin);background:var(--coin-soft)}
+.chip small{font-weight:500;color:var(--muted)}
+
+/* Storefront */
+.front{--shop:#f39bb0;background:var(--card);border:2px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:0 4px 0 var(--ink)}
+.awning{position:relative;height:30px;background:repeating-linear-gradient(90deg,var(--shop) 0 28px,#fff 28px 56px);border-bottom:2px solid var(--ink)}
+.awning::after{content:"";position:absolute;left:0;right:0;top:100%;height:12px;background:radial-gradient(circle at 14px 0,var(--shop) 12px,transparent 13px) 0 0/56px 12px repeat-x,radial-gradient(circle at 42px 0,#fff 12px,transparent 13px) 0 0/56px 12px repeat-x;z-index:1}
+.sign{display:flex;align-items:center;justify-content:center;gap:8px;padding:20px 12px 8px;font-family:var(--f-display);font-size:21px;font-weight:700;flex-wrap:wrap;text-align:center}
+.sign .lv{font-family:var(--f-body);font-size:13px;font-weight:600;background:var(--ink);color:#fff;border-radius:999px;padding:1px 10px}
+.scene{position:relative;height:150px;margin:0 12px;border:2px solid var(--ink);border-radius:12px 12px 0 0;border-bottom:0;overflow:hidden;
+  background:linear-gradient(to bottom,#fbfdff 0 60%,transparent 60%),repeating-conic-gradient(#e6ecf3 0 25%,#f7f9fb 0 50%) 0 0/26px 26px}
+.decor{position:absolute;top:6px;left:10px;font-size:20px;letter-spacing:6px}
+.keeper{position:absolute;right:40px;bottom:40px;font-size:34px;line-height:1}
+.counter{position:absolute;right:10px;bottom:6px;width:96px;height:44px;background:var(--shop);border:2px solid var(--ink);border-radius:10px 10px 4px 4px}
+.counter::after{content:"🛎️";position:absolute;left:8px;top:-20px;font-size:18px}
+.walker{position:absolute;bottom:12px;left:-20%;transition:left 1.1s cubic-bezier(.3,.7,.4,1);z-index:2}
+.walker .who{display:block;font-size:40px;line-height:1;animation:bob .32s ease-in-out infinite alternate}
+.walker.talk .who{animation:none}
+.walker .bubble{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%) scale(.6);opacity:0;white-space:nowrap;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:1px 8px;font-size:15px;transition:opacity .2s,transform .2s}
+.walker.talk .bubble{opacity:1;transform:translateX(-50%) scale(1)}
+.walker .bubble.love{border-color:#e0457b;background:#ffe8f0;font-weight:600}
+@keyframes bob{to{transform:translateY(-4px)}}
+.reg{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:2px solid var(--ink);position:relative}
+.reg-info{flex:1;min-width:0}
+.reg-info .t{font-weight:600}
+.reg-bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:3px}
+.reg-bar i{display:block;height:100%;background:var(--coin);width:0;transition:width .3s}
+.reg-bar.full i{background:var(--bad)}
+.float{position:absolute;right:24px;top:-6px;font-weight:700;color:var(--coin);pointer-events:none;animation:up 1s ease-out forwards;font-family:var(--f-display)}
+@keyframes up{to{transform:translateY(-34px);opacity:0}}
+
+/* Buttons */
+.btn{font-weight:600;font-size:14px;border-radius:999px;padding:7px 14px;border:2px solid var(--ink);background:#fff;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer;white-space:nowrap;line-height:1.35}
+.btn:active:not([disabled]){transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent-dk);box-shadow:0 3px 0 var(--accent-dk)}
+.btn.gold{background:var(--coin-soft);border-color:var(--coin);box-shadow:0 3px 0 var(--coin)}
+.btn.danger{background:var(--bad);color:#fff;border-color:#9e2a24;box-shadow:0 3px 0 #9e2a24}
+.btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
+.btn.sm{font-size:13px;padding:4px 10px}
+.btn.short{opacity:.55;box-shadow:none}
+
+/* Plates: tier look */
+.plate{position:relative;display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;flex:none}
+.plate .main{font-size:34px;line-height:1}
+.plate .top{position:absolute;right:-4px;bottom:-3px;font-size:21px;line-height:1}
+.plate.t1{background:radial-gradient(#efd3ad,#c99a68);box-shadow:inset 0 -4px 0 rgba(90,50,20,.22)}
+.plate.t2{background:#fff;border:3px solid #9cc3ec;box-shadow:inset 0 0 0 4px #eaf3fd}
+.plate.t3{background:radial-gradient(#fff,#ffd9e6);border:3px solid #ef8fa8}
+.plate.t3 .main{font-size:37px}
+.plate.t3::before{content:"🎀";position:absolute;left:-6px;top:-8px;font-size:17px}
+.plate.t4{background:radial-gradient(#fffbe0,#f5c542);border:3px solid #c99200;box-shadow:0 0 0 3px #fff3b0,0 0 16px rgba(245,197,66,.75)}
+.plate.t4 .main{font-size:39px}
+.plate.t4::after{content:"✨";position:absolute;left:-8px;top:-8px;font-size:18px;animation:twinkle 1.4s ease-in-out infinite}
+@keyframes twinkle{50%{transform:scale(.6) rotate(20deg);opacity:.5}}
+.plate.sm{width:40px;height:40px}
+.plate.sm .main{font-size:21px}
+.plate.sm .top{font-size:14px}
+.plate.sm::before,.plate.sm::after{font-size:12px;left:-5px;top:-5px}
+.plate.lg{width:104px;height:104px}
+.plate.lg .main{font-size:58px}
+.plate.lg .top{font-size:32px}
+.plate.lg::before,.plate.lg::after{font-size:26px}
+.plate.sil .main,.plate.sil .top{filter:brightness(0);opacity:.3}
+.plate.sil{background:#e9eef4;border:3px dashed #b8c5d3;box-shadow:none}
+.plate.sil::before,.plate.sil::after{content:none}
+.plate.dim{opacity:.55}
+
+/* Shelves */
+.shelves{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.slot{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0}
+.slot.out{border-color:var(--bad);background:var(--bad-soft)}
+.slot.empty{border-style:dashed;border-color:#a9bccd;background:transparent}
+.slot-main{background:none;border:0;padding:4px;width:100%;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;border-radius:10px;min-width:0}
+.slot-main .nm{font-weight:600;font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+.slot-main .st{font-size:13px;color:var(--muted)}
+.slot.out .st{color:var(--bad);font-weight:600}
+.slot .plus{font-size:28px;color:#8aa0b5;line-height:1;padding:14px 0 4px}
+.bar{height:6px;width:100%;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0}
+.hint{background:var(--accent-soft);border:2px dashed var(--accent);border-radius:12px;padding:8px 12px;font-size:14px;margin-bottom:10px}
+
+/* Stockroom + truck */
+.stock{display:flex;flex-wrap:wrap;gap:8px 14px}
+.stk{display:flex;align-items:center;gap:6px}
+.stk b{font-size:16px}
+.stk small{color:var(--muted);margin-left:2px}
+.truck{display:flex;align-items:center;gap:10px;border-top:1px dashed var(--line);padding-top:10px}
+.truck-ic{font-size:34px;line-height:1;flex:none}
+.truck.busy .truck-ic{animation:drive .5s ease-in-out infinite alternate}
+@keyframes drive{to{transform:translateX(4px) rotate(-2deg)}}
+.truck-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.truck-info .line,.line{font-size:13px;color:var(--muted)}
+.truck-time{font-family:var(--f-display);font-weight:700;font-size:18px;flex:none}
+.order-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.ord{border:2px solid var(--line);border-radius:14px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;min-width:0}
+.ord b{font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+.ord.picked{border-color:var(--accent);background:var(--accent-soft)}
+.ord.locked{background:#f1f5f8}
+.cap-line{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cap-line.full{color:var(--bad);font-weight:600}
+.stk-cap{color:var(--muted);font-size:12px}
+.rush{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}
+.stepper{display:flex;align-items:center;gap:10px;margin-top:4px}
+.stepper b{min-width:22px;font-size:18px;font-family:var(--f-display)}
+.step{width:36px;height:36px;border-radius:10px;border:2px solid var(--ink);background:#fff;font-size:20px;font-weight:700;cursor:pointer;box-shadow:0 2px 0 var(--ink);line-height:1}
+.step:active:not([disabled]){transform:translateY(2px);box-shadow:none}
+.step[disabled]{opacity:.35;cursor:not-allowed;box-shadow:none}
+.order-sum{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom,0px));margin-top:12px;background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.boxes{display:flex;align-items:baseline;gap:4px;font-size:20px}
+.boxes b{font-family:var(--f-display)}
+.boxes small{font-size:13px;color:var(--muted)}
+.arrow{font-size:18px}
+.tot{flex:1;min-width:120px;font-size:14px}
+/* Menu */
+.menu{display:flex;flex-direction:column;gap:10px}
+.prod{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 12px}
+.prod.locked{background:#f1f5f8}
+.prod .info{min-width:0;display:flex;flex-direction:column;gap:3px}
+.prod .nm{font-weight:600}
+.prod .line{font-size:13px;color:var(--muted)}
+.stars{color:var(--coin);letter-spacing:1px;font-size:13px}
+.prod .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+.next{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.maxed{font-size:13px;color:var(--good);font-weight:600}
+
+/* Expand + locked shop */
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.card ul{margin:0;padding-left:20px;color:var(--muted);font-size:14px}
+.locked-shop{text-align:center;align-items:center;padding:24px 16px}
+.locked-shop .big{font-size:64px;filter:grayscale(1);opacity:.5;line-height:1}
+.teaser{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* Overlays */
+.overlay{position:fixed;inset:0;background:rgba(22,32,60,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.overlay.center{align-items:center;z-index:30}
+.sheet{background:var(--card);width:100%;max-width:640px;max-height:86%;overflow:auto;border-radius:20px 20px 0 0;border:2px solid var(--ink);border-bottom:0;
+  padding:14px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.sheet-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.sheet-head h2{flex:1;margin:0}
+.pick{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.pick .line{font-size:13px;color:var(--muted)}
+.pick.locked{opacity:.55}
+.modal{background:var(--card);border:2px solid var(--ink);border-radius:20px;box-shadow:0 5px 0 var(--ink);width:calc(100% - 32px);max-width:370px;padding:20px 18px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;max-height:86%;overflow:auto}
+.modal h3{font-family:var(--f-display);font-size:22px;margin:0}
+.modal p{margin:0}
+.morph{display:flex;align-items:center;gap:12px;justify-content:center}
+.book{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cust{border:2px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;font-size:13px;min-width:0}
+.cust .e{font-size:40px;line-height:1.1}
+.cust.no .e{filter:brightness(0);opacity:.25}
+.cust .n{font-weight:600;font-size:14px}
+.cust .m{color:var(--muted)}
+.fam-tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px}
+.fam-tabs .chip{padding:4px 10px;font-size:13px}
+.fam-name{font-family:var(--f-display);font-size:18px;margin:6px 0 4px}
+.tree{display:flex;flex-wrap:wrap;gap:6px 12px;margin-bottom:10px;font-size:18px}
+.tree .link{background:var(--sky-2);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.tree .ok{filter:drop-shadow(0 0 3px #f06fa0)}
+.meter{font-size:14px;letter-spacing:1px}
+/* Avatars: the player's drawing when uploaded, otherwise a coloured badge with the character's symbol */
+.av{--c:#f3d7e0;position:relative;display:inline-grid;place-items:center;width:48px;height:48px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 18%,var(--c) 60%);border:2px solid var(--ink);flex:none;line-height:1;font-size:24px;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:contain;display:block}
+.av.art{background:transparent;border:0;border-radius:10px;overflow:visible}
+.av.sil{filter:grayscale(1) brightness(.35);opacity:.35}
+.av.xs{width:26px;height:26px;font-size:14px;border-width:1.5px}
+.av.lg{width:80px;height:80px;font-size:40px}
+.av.xl{width:120px;height:120px;font-size:58px}
+.walker .who .av{width:52px;height:52px;font-size:26px}
+.walker.pair .bubble{border-color:#e0457b}
+.walker.sp .bubble{border-color:var(--accent);background:var(--accent-soft)}
+.walker.sp .who{filter:drop-shadow(0 0 6px #fff59a)}
+.pair-card.sp{border-color:var(--accent);background:var(--accent-soft)}
+.pair-card.sp.bond{border-style:solid}
+.fam-duo{display:flex;flex:none}
+.fam-duo .av{width:48px;height:48px}
+.morph .av.xl{width:110px;height:110px}
+.keeper .av{width:60px;height:60px;font-size:30px}
+.cust .av{margin:2px 0 4px}
+.art-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.pair-card{grid-column:1/-1;border:2px dashed #ef8fa8;border-radius:14px;padding:10px;display:flex;align-items:center;gap:12px;background:#fff8fa}
+.pair-card.bond{border-style:solid;background:#fff0f5}
+.pair-card .scene-art{flex:none}
+.pair-card .info{min-width:0;display:flex;flex-direction:column;gap:3px;font-size:13px}
+.pair-card .pn{font-family:var(--f-display);font-size:17px;font-weight:700}
+.pair-card .m{color:var(--muted)}
+.scene-av{display:grid;place-items:center;width:96px;height:72px;border-radius:12px;border:2px dashed #ef8fa8;background:#fff;font-size:26px;overflow:hidden;flex:none}
+.scene-av img{width:100%;height:100%;object-fit:contain}
+.fans .av{margin-right:2px;vertical-align:middle}
+.owner-card{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.cust.delight{border-color:#ef8fa8;background:#fff3f7}
+.favs{display:grid;grid-template-columns:1fr 1fr;gap:6px 4px;margin:6px 0 4px;width:100%}
+.fav{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.fav small{font-size:11px;line-height:1.25;color:var(--ink);overflow-wrap:anywhere}
+.fans{font-size:13px;color:var(--muted)}
+.fans b{font-weight:500;letter-spacing:2px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:var(--sky-2);border-radius:12px;padding:8px 10px}
+.stat b{display:block;font-size:18px;font-family:var(--f-display)}
+.stat span{font-size:12px;color:var(--muted)}
+.settings-sec{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.settings-sec p{margin:0;font-size:14px;color:var(--muted)}
+.howto{margin:0;padding-left:20px;font-size:14px;display:flex;flex-direction:column;gap:2px}
+
+#toasts{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:6px;z-index:40;pointer-events:none;padding:0 16px}
+.toast{background:var(--ink);color:#fff;border-radius:12px;padding:8px 14px;font-size:14px;max-width:460px;text-align:center;animation:pop .2s ease-out}
+@keyframes pop{from{transform:translateY(8px);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<header class="hud">
+  <div class="wrap">
+    <div class="pill coins"><span class="ic">🪙</span><span id="hudCoins" class="num">0</span></div>
+    <div class="pill hearts" title="ใจจากลูกค้า ใช้เร่งรถส่งของ"><span class="ic">❤️</span><span id="hudHearts" class="num">0</span></div>
+    <div class="pill lvl"><span class="ic">⭐</span><span class="txt">Lv.<span id="hudLv" class="num">1</span></span></div>
+    <span class="hud-gap"></span>
+    <span class="save-ic" id="saveIc" title="สถานะการเซฟ">⏳</span>
+    <button class="iconbtn" data-act="book" aria-label="สมุดลูกค้า">📖</button>
+    <button class="iconbtn" data-act="settings" aria-label="ตั้งค่า">⚙️</button>
+  </div>
+  <div class="wrap street-wrap"><nav class="street" id="street" aria-label="ร้านของซากิ"></nav></div>
+  <div class="xpbar" title="XP"><i id="hudXp"></i></div>
+</header>
+<main class="wrap" id="shopView"></main>
+<div id="layer"></div>
+<div id="modalLayer"></div>
+<div id="toasts" aria-live="polite"></div>
+<input type="file" id="artFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+
+<script>
+(function(){
+"use strict";
+// ---------- Data ----------
+const SHOPS=[
+ {id:'veg',name:'ร้านผักผลไม้',ic:'🥬',lv:1,cost:0,m:1,col:'#8fd18a'},
+ {id:'meal',name:'ร้านของคาว',ic:'🍴',lv:3,cost:600,m:1.6,col:'#f0b27a'},
+ {id:'sweet',name:'ร้านของหวาน',ic:'🧁',lv:5,cost:2000,m:2.4,col:'#f6a3c4'},
+ {id:'chem',name:'ร้านเคมีภัณฑ์',ic:'🧪',lv:7,cost:5000,m:3.5,col:'#9fd6d0'},
+ {id:'fashion',name:'ร้านเสื้อผ้า',ic:'👗',lv:10,cost:12000,m:5,col:'#b9a3ee'},
+ {id:'toy',name:'ร้านของเล่น',ic:'🧸',lv:13,cost:30000,m:7,col:'#f2c35a'},
+ {id:'weapon',name:'ร้านอาวุธ',ic:'⚔️',lv:16,cost:60000,m:9.5,col:'#a8b4c8'}
+];
+// 6 product lines per shop, 4 looks each. Lines that a character must love (มจ's list) are noted.
+const PRODUCTS={
+ veg:[
+  {n:'ผักสด',t:[['🥬','','ผักกาดขาว'],['🥬','🥕','ตะกร้าผักรวม'],['🥗','','สลัดผักสด'],['🥬','✨','ผักออร์แกนิกเกรดพรีเมียม']]},          // Saitama
+  {n:'มะเฟือง',t:[['⭐','','มะเฟืองสด'],['⭐','🍃','มะเฟืองกิ่งใบ'],['⭐','🧺','ตะกร้ามะเฟือง'],['⭐','💞','มะเฟืองแบ่งกันกิน']]},             // Riku, Marchi (fruit)
+  {n:'มะเขือเทศ',t:[['🍅','','มะเขือเทศสด'],['🍅','🍅','มะเขือเทศเชอร์รี่'],['🍅','🧺','ตะกร้ามะเขือเทศพันธุ์ดี'],['🍅','✨','มะเขือเทศทองคำ']]},   // Sasuke
+  {n:'ส้ม',t:[['🍊','','ส้มเขียวหวาน'],['🍊','🍃','ส้มมิกังกิ่งใบ'],['🍊','🧺','ตะกร้าส้มสวนเกาะ'],['🍊','✨','ส้มทองคำ']]},                       // Nami
+  {n:'แครอท',t:[['🥕','','แครอทสด'],['🥕','🍃','แครอทพร้อมใบ'],['🥕','🧺','แครอทยักษ์'],['🥕','✨','แครอทเรืองแสง']]},                         // Gumi
+  {n:'มะเขือม่วง',t:[['🍆','','มะเขือม่วง'],['🍆','🍃','มะเขือม่วงญี่ปุ่น'],['🍆','🧺','มะเขือม่วงยักษ์'],['🍆','✨','มะเขือม่วงราชา']]}],         // Gakupo
+ meal:[
+  {n:'อาหารต้ม',t:[['🍲','','ซุปผักต้ม'],['🍲','🐟','แซลมอนต้มหัวไชเท้า'],['🍲','🫚','ผักต้มขิงซีอิ๊ว'],['🍲','✨','หม้อไฟจัดเต็ม']]},             // Giyu, Shinobu, Saitama
+  {n:'ข้าวปั้น',t:[['🍙','','ข้าวปั้นเกลือ'],['🍙','🐟','ข้าวปั้นปลาโอแห้ง'],['🍙','🌿','ข้าวปั้นสาหร่ายคอมบุ'],['🍙','✨','ชุดข้าวปั้นจัมโบ้']]},  // Kagura
+  {n:'บะหมี่กึ่งสำเร็จรูป',t:[['🍜','','บะหมี่ถ้วย'],['🍜','🥚','บะหมี่ใส่ไข่'],['🍜','🥩','บะหมี่ต้มเนื้อ'],['🍜','👑','บะหมี่ของเจ้าชาย']]},    // Vegeta
+  {n:'ข้าวกล่อง',t:[['🍱','','ข้าวกล่องธรรมดา'],['🍱','🍤','ข้าวกล่องกุ้งทอด'],['🍱','🥩','ข้าวกล่องสเต๊ก'],['🍱','✨','ข้าวกล่องสามชั้นพิเศษ']]},
+  {n:'เบียร์และกับแกล้ม',t:[['🍺','','เบียร์สด'],['🍺','🫘','เบียร์กับถั่วแระ'],['🍻','','เบียร์เหยือกคู่'],['🍶','✨','สาเกชั้นเลิศ']]},       // Zoro
+  {n:'ของย่าง',t:[['🍢','','ไม้ย่าง'],['🍗','','ไก่ย่าง'],['🍖','🌶️','เนื้อย่างเผ็ดร้อน'],['🍖','✨','เนื้อย่างระดับตำนาน']]}],
+ sweet:[
+  {n:'ไอศกรีมแท่ง',t:[['🍦','🧂','ไอศกรีมแท่งรสเกลือทะเล'],['🍦','🌊','ไอศกรีมเกลือทะเลแท่งคู่'],['🍦','🌅','ไอศกรีมเกลือทะเลยามเย็น'],['🍦','✨','ไอศกรีมแท่งรางวัลพิเศษ']]}, // Namine
+  {n:'ลูกอม',t:[['🍬','','ลูกอมผลไม้'],['🍭','','อมยิ้ม'],['🍬','🍭','ถุงลูกอมรวมรส'],['🍭','✨','อมยิ้มยักษ์สายรุ้ง']]},                        // Bewji
+  {n:'เบเกอรี่',t:[['🥐','','ครัวซองต์เนยสด'],['🥖','🧈','บาแก็ตอบใหม่'],['🧁','🍓','ชูแกตไส้ครีม'],['🎂','✨','เค้กฉลองหลายชั้น']]},              // Marinette, Chat Noir
+  {n:'กาแฟ',t:[['☕','','กาแฟดำ'],['☕','🥛','ลาเต้'],['🧋','','กาแฟเย็นปั่น'],['☕','✨','กาแฟดริปพิเศษหลังเลิกงาน']]},                              // Haida, Retsuko
+  {n:'นมสตรอว์เบอร์รี่',t:[['🥛','🍓','นมสตรอว์เบอร์รี่กล่อง'],['🥛','🍰','นมสตรอว์เบอร์รี่ชีสเค้ก'],['🥤','🍓','สตรอว์เบอร์รี่มิลค์เชค'],['🥛','✨','นมสตรอว์เบอร์รี่สูตรลับ']]}, // Karma
+  {n:'โมจิและดังโงะ',t:[['🍡','','ดังโงะถั่วแดง'],['🍡','🍓','ไดฟุกุสตรอว์เบอร์รี่'],['🍡','🌸','ดังโงะสามสีซากุระ'],['🍡','✨','ชุดวากาชิพรีเมียม']]}], // Uraraka, Sakura
+ chem:[
+  {n:'ขวดทดลอง',t:[['🧪','','ขวดทดลองสีเขียว'],['🧪','🫧','น้ำยาเดือดปุดๆ'],['⚗️','','ชุดกลั่นสาร'],['⚗️','✨','สารลึกลับสีรุ้ง']]},
+  {n:'น้ำยาแกล้งคน',t:[['🧴','','สเปรย์พริกไทย'],['🧴','🌶️','สเปรย์วาซาบิเผ็ดจี๊ด'],['🧪','😈','น้ำยาแกล้งคนสูตรลับ'],['🧪','👑','ชุดแกล้งคนระดับปีศาจ']]},
+  {n:'อุปกรณ์แพทย์',t:[['🌡️','','ปรอทวัดไข้'],['🩺','','หูฟังแพทย์'],['🩺','💉','ชุดตรวจร่างกาย'],['🏥','✨','ชุดเครื่องมือแพทย์ครบเซ็ต']]},
+  {n:'ยา',t:[['💊','','ยาแก้เมารถ'],['💊','🌿','ยาสมุนไพร'],['🩹','💊','ชุดปฐมพยาบาล'],['💉','✨','ยาฟื้นพลังขั้นสูง']]},                           // Sakura
+  {n:'เครื่องมือช่าง',t:[['🔧','','ประแจ'],['🪛','','ไขควงชุด'],['🧰','','กล่องเครื่องมือ'],['🧰','✨','ชุดเครื่องมือนักประดิษฐ์อัจฉริยะ']]},       // Bulma
+  {n:'สบู่และน้ำหอม',t:[['🧼','','สบู่ก้อน'],['🫧','','บับเบิลบาธ'],['🧴','🌸','โลชั่นกลิ่นดอกไม้'],['💐','✨','น้ำหอมสั่งทำพิเศษ']]}],
+ fashion:[
+  {n:'สูท',t:[['👔','','เชิ้ตทำงาน'],['👔','🎀','เชิ้ตผูกโบว์'],['🤵','','สูทสามชิ้น'],['🤵','✨','สูทสั่งตัดสุดหรู']]},
+  {n:'เดรส',t:[['👗','','เดรสลำลอง'],['👗','🎀','เดรสผูกโบว์'],['👗','🌸','เดรสออกงาน'],['👗','👑','ชุดเจ้าหญิง']]},                               // Bulma (fashion)
+  {n:'เสื้อลายเท่',t:[['👕','','เสื้อยืด'],['👚','','เสื้อครอปลายเท่'],['🧥','','แจ็กเก็ตหนัง'],['🧥','✨','แจ็กเก็ตลายผีเสื้อ']]},
+  {n:'เครื่องสำอาง',t:[['💄','','ลิปสติก'],['💅','','ยาทาเล็บ'],['💄','💋','ชุดแต่งหน้า'],['💎','💄','ชุดเมคอัพประดับเพชร']]},
+  {n:'รองเท้า',t:[['🩴','','รองเท้าแตะ'],['👟','','รองเท้าผ้าใบ'],['👠','','รองเท้าส้นสูง'],['👢','✨','บูทดีไซเนอร์']]},
+  {n:'หมวก',t:[['🧢','','หมวกแก๊ป'],['👒','','หมวกปีกกว้าง'],['🎩','','หมวกทรงสูง'],['👑','','มงกุฎ']]}],
+ toy:[
+  {n:'ชุดแคมป์ของเล่น',t:[['⛺','','เต็นท์ของเล่น'],['🔦','','ไฟฉายนักสำรวจ'],['🏕️','','ชุดแคมป์ปิ้งจิ๋ว'],['🛖','✨','บังเกอร์ลับใต้ดิน']]},
+  {n:'ของปาร์ตี้',t:[['🎈','','ลูกโป่ง'],['🎉','','ปืนกระดาษปาร์ตี้'],['🎊','','ชุดตกแต่งงานปาร์ตี้'],['🎈','✨','ปาร์ตี้กากเพชรสุดอลัง']]},
+  {n:'แท่งไฟ',t:[['🪄','','แท่งไฟเรืองแสง'],['🪄','🌈','แท่งไฟเปลี่ยนสี'],['🪄','🎤','แท่งไฟคอนเสิร์ต'],['🪄','✨','แท่งไฟรุ่นลิมิเต็ด']]},   // MingMing
+  {n:'พัซเซิล',t:[['🧩','','จิ๊กซอว์'],['🎲','','ลูกเต๋า'],['♟️','','หมากรุก'],['🔮','🧩','พัซเซิลพลังจิต']]},
+  {n:'เครื่องดนตรีของเล่น',t:[['🥁','','กลองของเล่น'],['🎹','','คีย์บอร์ดจิ๋ว'],['🎸','','กีตาร์ไฟฟ้า'],['🎸','✨','กีตาร์ร็อกสตาร์']]},
+  {n:'ไมค์คาราโอเกะ',t:[['🎤','','ไมค์ของเล่น'],['🎤','🎶','ไมค์คาราโอเกะ'],['🎙️','','ไมค์สตูดิโอ'],['🎤','🤘','ไมค์เดธเมทัล']]}],
+ weapon:[
+  {n:'ดาบ',t:[['⚔️','🪵','ดาบไม้ฝึกซ้อม'],['⚔️','','คาตานะ'],['⚔️','🔥','ชุดดาบสามเล่ม'],['⚔️','✨','ดาบในตำนาน']]},                              // Sasuke, Zoro, Gakupo
+  {n:'ธนู',t:[['🏹','','ธนู'],['🏹','🎯','ธนูนักล่า'],['🏹','🔩','หน้าไม้'],['🔫','🎯','ปืนสไนเปอร์']]},                                         // Branch (weapon), Zinzin (gun)
+  {n:'ระเบิด',t:[['🧨','','ประทัด'],['🎆','','ดอกไม้ไฟ'],['💣','','ระเบิดควัน'],['💥','✨','ระเบิดแสงสุดพลัง']]},                                  // Bakugo
+  {n:'บาซูก้า',t:[['🎯','','ปืนลูกดอก'],['🔫','','ปืนฉีดน้ำแรงสูง'],['🚀','','บาซูก้า'],['🚀','✨','บาซูก้าสั่งตัด']]},
+  {n:'อาวุธเหล็ก',t:[['🔩','','สลักเหล็ก'],['⛓️','','โซ่เหล็ก'],['🔨','','ค้อนเหล็กกล้า'],['⚒️','✨','ค้อนมังกรเหล็ก']]},                           // Gajeel
+  {n:'หนังสือเวท',t:[['📕','','หนังสือคาถาเบื้องต้น'],['📘','','ตำราอักษรเวท'],['📚','','ชุดตำราโบราณ'],['📖','✨','คัมภีร์อักษรทองคำ']]}]          // Levy
+};
+// Customers are ship pairs, grouped by the shop they call home (มจ's list, 2026-12-05). The first pair
+// arrives when the shop opens; each next pair arrives once BOTH members of the pair before it are
+// delighted (love level 3), and the delighted pair becomes "a sweet pair" 💞 that shops together.
+// Favourites (4 each): the first from the home shop, the other 3 from 3 different other shops. The
+// items มจ named are fixed; the rest were picked by เมน to fit each character, and every product has 2+ fans.
+const OWNER={id:'saki',name:'ซากิ',e:'👼',c:'#ffb6d3',ring:'#5aa9e6'};   // pink hair, blue eyes, blue-white outfit, feather wings
+const GROUPS=[
+ {shop:'veg',pairs:[
+  {id:'giyushino',name:'GiyuShino',src:'Kimetsu no Yaiba',m:[{id:'giyu',name:'Giyu',e:'🌊',c:'#8fb3e8'},{id:'shinobu',name:'Shinobu',e:'🦋',c:'#d6b3f2'}]},
+  {id:'sasusaku',name:'SasuSaku',src:'Naruto',m:[{id:'sasuke',name:'Sasuke',e:'⚡',c:'#b0b6d6'},{id:'sakura',name:'Sakura',e:'🌸',c:'#ffbfd6'}]},
+  {id:'zona',name:'ZoNa',src:'One Piece',m:[{id:'zoro',name:'Zoro',e:'⚔️',c:'#9ad69a'},{id:'nami',name:'Nami',e:'🍊',c:'#ffc48a'}]}]},
+ {shop:'meal',pairs:[
+  {id:'saitatsu',name:'SaiTatsu',src:'One Punch Man',m:[{id:'saitama',name:'Saitama',e:'👊',c:'#ffe08a'},{id:'tatsumaki',name:'Tatsumaki',e:'🌪️',c:'#9fe0b4'}]},
+  {id:'vegebul',name:'Vegebul',src:'Dragon Ball',m:[{id:'vegeta',name:'Vegeta',e:'👑',c:'#9db8f2'},{id:'bulma',name:'Bulma',e:'🔧',c:'#8fdcd8'}]}]},
+ {shop:'sweet',pairs:[
+  {id:'rikunami',name:'RikuNami',src:'Kingdom Hearts',m:[{id:'riku',name:'Riku',e:'🗝️',c:'#c7d0dc'},{id:'namine',name:'Naminé',e:'🖍️',c:'#efeaff'}]},
+  {id:'marichat',name:'MariChat',src:'Miraculous',m:[{id:'marinette',name:'Marinette',e:'🐞',c:'#f6a3ae'},{id:'chatnoir',name:'Chat Noir',e:'🐈‍⬛',c:'#a6dd8f'}]}]},
+ {shop:'chem',pairs:[
+  {id:'karumana',name:'KaruMana',src:'Assassination Classroom',m:[{id:'karma',name:'Karma',e:'😈',c:'#f59a8a'},{id:'okuda',name:'Okuda',e:'🧪',c:'#c8b2f0'}]},
+  {id:'kacchako',name:'Kacchako',src:'My Hero Academia',m:[{id:'bakugo',name:'Bakugo',e:'💥',c:'#ffc077'},{id:'uraraka',name:'Uraraka',e:'🪐',c:'#ffc2d3'}]}]},
+ {shop:'fashion',pairs:[
+  {id:'charlastor',name:'Charlastor',src:'Hazbin Hotel',m:[{id:'alastor',name:'Alastor',e:'📻',c:'#e07a7a'},{id:'charlie',name:'Charlie',e:'🍎',c:'#ffd3a6'}]},
+  {id:'jolysui',name:'Jolysui',src:'JoJo Stone Ocean',m:[{id:'jolyne',name:'Jolyne',e:'🧵',c:'#a8e0a0'},{id:'anasui',name:'Anasui',e:'🌹',c:'#d6a8e8'}]}]},
+ {shop:'toy',pairs:[
+  {id:'broppy',name:'Broppy',src:'Trolls',m:[{id:'branch',name:'Branch',e:'🌿',c:'#8ccfb8'},{id:'poppy',name:'Poppy',e:'🎀',c:'#ff9fd1'}]},
+  {id:'mewtwo-pair',name:'Mew × Mewtwo',src:'Pokémon',m:[{id:'mew',name:'Mew',e:'💗',c:'#ffc6dd'},{id:'mewtwo',name:'Mewtwo',e:'🔮',c:'#cbb5e6'}]},
+  {id:'hairetsu',name:'HaiRetsu',src:'Aggretsuko',m:[{id:'haida',name:'Haida',e:'🎸',c:'#d3cbbb'},{id:'retsuko',name:'Retsuko',e:'🎤',c:'#ffb58a'}]}]},
+ {shop:'weapon',pairs:[
+  {id:'gakugumi',name:'GakuGumi',src:'Vocaloid',m:[{id:'gakupo',name:'Gakupo',e:'🍆',c:'#c3a6e6'},{id:'gumi',name:'Gumi',e:'🥕',c:'#b6e68a'}]},
+  {id:'okikagu',name:'OkiKagu',src:'Gintama',m:[{id:'okita',name:'Okita',e:'💣',c:'#e3c79a'},{id:'kagura',name:'Kagura',e:'☂️',c:'#ff9e9e'}]},
+  {id:'gajevy',name:'GaJevy',src:'Fairy Tail',m:[{id:'gajeel',name:'Gajeel',e:'🔩',c:'#b4b6c0'},{id:'levy',name:'Levy',e:'📚',c:'#a9d8ff'}]}]}
+];
+const FAV={
+ giyu:['veg-0','meal-0','weapon-0','chem-5'], shinobu:['veg-1','meal-0','chem-2','sweet-3'],
+ sasuke:['veg-2','weapon-0','meal-1','fashion-2'], sakura:['veg-2','sweet-5','chem-3','fashion-3'],
+ zoro:['veg-3','weapon-0','meal-4','fashion-2'], nami:['veg-3','fashion-4','sweet-1','chem-5'],
+ saitama:['meal-0','veg-0','toy-3','sweet-3'], tatsumaki:['meal-1','fashion-1','weapon-5','sweet-0'],
+ vegeta:['meal-2','weapon-4','fashion-2','veg-5'], bulma:['meal-3','fashion-4','chem-4','sweet-4'],
+ riku:['sweet-0','veg-1','weapon-0','toy-3'], namine:['sweet-0','toy-1','fashion-1','veg-0'],
+ marinette:['sweet-2','fashion-5','toy-2','meal-3'], chatnoir:['sweet-2','fashion-0','toy-3','meal-2'],
+ karma:['chem-1','sweet-4','toy-0','weapon-3'], okuda:['chem-0','veg-1','fashion-3','meal-5'],
+ bakugo:['chem-0','weapon-2','meal-5','fashion-4'], uraraka:['chem-3','sweet-5','meal-1','toy-2'],
+ charlie:['fashion-1','toy-1','sweet-2','chem-5'], alastor:['fashion-0','toy-4','meal-5','veg-4'],
+ jolyne:['fashion-2','weapon-2','meal-5','chem-4'], anasui:['fashion-3','chem-4','meal-4','veg-2'],
+ branch:['toy-0','weapon-1','fashion-2','chem-2'], poppy:['toy-1','sweet-2','meal-3','veg-2'],
+ mew:['toy-2','fashion-5','sweet-0','veg-3'], mewtwo:['toy-3','chem-0','veg-3','weapon-5'],
+ haida:['toy-4','sweet-3','meal-4','fashion-0'], retsuko:['toy-5','sweet-3','meal-4','chem-5'],
+ gakupo:['weapon-0','veg-5','chem-4','fashion-5'], gumi:['weapon-1','veg-4','toy-5','meal-2'],
+ okita:['weapon-3','chem-1','sweet-4','toy-2'], kagura:['weapon-3','meal-1','sweet-5','toy-5'],
+ gajeel:['weapon-4','toy-4','fashion-0','meal-5'], levy:['weapon-5','veg-4','chem-3','sweet-1'],
+ // HAPPYTAIL special customers (member + partner rabbit). Every rabbit loves carrots.
+ marchi:['veg-3','weapon-4','toy-5','fashion-5'], thres:['veg-4','weapon-4','toy-2','sweet-0'],
+ karin:['meal-5','fashion-1','sweet-3','toy-5'], liz:['meal-5','veg-4','chem-1','weapon-2'],
+ bewji:['sweet-1','fashion-3','chem-0','toy-1'], htpoppy:['sweet-1','veg-4','toy-1','chem-5'],
+ peachi:['chem-3','weapon-2','veg-3','toy-2'], ampie:['chem-4','veg-4','toy-4','sweet-4'],
+ aiyumu:['fashion-3','meal-5','weapon-5','toy-2'], rabu:['fashion-5','veg-4','sweet-2','chem-5'],
+ uta:['fashion-1','chem-1','meal-3','toy-4'], bibi:['fashion-5','veg-4','meal-1','toy-3'],
+ mingming:['toy-2','fashion-5','meal-4','veg-1'], kirari:['toy-0','veg-4','weapon-3','sweet-5'],
+ zinzin:['weapon-1','fashion-2','meal-4','toy-0'], vize:['weapon-1','veg-4','chem-4','toy-3']
+};
+// HAPPYTAIL special customers (มจ, 2026-12-05): a family = a member + her partner rabbit, pictures from HT\.
+// A family arrives when pair number `after` of its shop becomes a sweet pair; they always shop together,
+// pay more, and come less often. Both delighted = "HAPPYTAIL family" ✨ (+❤️10).
+const HT=[
+ {id:'f-marchi',shop:'veg',after:0,m:[{id:'marchi',name:'Marchi',e:'💎',c:'#7aa7e8',img:'ht/marchi.webp'},{id:'thres',name:'ThreS',e:'🌠',c:'#c9dcff',img:'ht/thres.webp'}]},
+ {id:'f-karin',shop:'meal',after:0,m:[{id:'karin',name:'Karin',e:'🔥',c:'#e0607f',img:'ht/karin.webp'},{id:'liz',name:'Liz-chan',e:'😈',c:'#b9b9c4',img:'ht/liz.webp'}]},
+ {id:'f-bewji',shop:'sweet',after:0,m:[{id:'bewji',name:'Bewji',e:'🍭',c:'#c6bdf0',img:'ht/bewji.webp'},{id:'htpoppy',name:'Poppy',e:'🍬',c:'#ddd2ff',img:'ht/htpoppy.webp'}]},
+ {id:'f-peachi',shop:'chem',after:0,m:[{id:'peachi',name:'Peachi',e:'⚡',c:'#f9a487',img:'ht/peachi.webp'},{id:'ampie',name:'Ampie',e:'🔋',c:'#ffd27a',img:'ht/ampie.webp'}]},
+ {id:'f-aiyumu',shop:'fashion',after:0,m:[{id:'aiyumu',name:'Aiyumu',e:'💗',c:'#ffadc9',img:'ht/aiyumu.webp'},{id:'rabu',name:'Rabu-chan',e:'🐳',c:'#ffd0e0',img:'ht/rabu.webp'}]},
+ {id:'f-uta',shop:'fashion',after:1,m:[{id:'uta',name:'Uta',e:'💧',c:'#a8e6cf',img:'ht/uta.webp'},{id:'bibi',name:'Bibi-chan',e:'🦦',c:'#cdf3e3',img:'ht/bibi.webp'}]},
+ {id:'f-mingming',shop:'toy',after:0,m:[{id:'mingming',name:'MingMing',e:'⭐',c:'#ffff8a',img:'ht/mingming.webp'},{id:'kirari',name:'Kirari',e:'🐻',c:'#fff3b0',img:'ht/kirari.webp'}]},
+ {id:'f-zinzin',shop:'weapon',after:0,m:[{id:'zinzin',name:'Zinzin',e:'🎯',c:'#8a8a96',img:'ht/zinzin.webp'},{id:'vize',name:'Vize',e:'🦇',c:'#b0b0bb',img:'ht/vize.webp'}]}
+];
+const SP_TIP=2, SP_W=3, SP_GIFT=10;                   // special customers: pay x2 (x3 together), rarer, family gift ❤️10
+const P_TIP=[1,1.3,1.7], P_W=[10,7,5];                 // later pairs pay more and come a little less often
+const LOVE=[5,15,30];                                  // love needed for love level 1, 2, 3 (delighted)
+const PAIR_TIP=1.5;                                    // a sweet pair shopping together pays x1.5
+const SHOP_IDS=SHOPS.map(s=>s.id), FIRST=SHOP_IDS[0];
+const CUSTOMERS=[], PAIRS=[];
+GROUPS.forEach(g=>{
+  g.pairs.forEach((p,pi)=>{
+    p.grp=g; p.pi=pi; PAIRS.push(p);
+    p.m.forEach((m,j)=>{
+      CUSTOMERS.push({id:m.id,e:m.e,name:m.name,col:m.c,grp:g,pair:p,pi:pi,slot:pi*2+j,partner:p.m[1-j].id,fav:FAV[m.id],tip:P_TIP[pi],w:P_W[pi]});
+    });
+  });
+});
+const SPECIALS=[];
+HT.forEach(f=>{f.grp=GROUPS.find(g=>g.shop===f.shop); f.sp=true; f.name=f.m.map(m=>m.name).join(' & ');
+  f.m.forEach((m,j)=>SPECIALS.push({id:m.id,e:m.e,name:m.name,col:m.c,img:m.img,grp:f.grp,pair:f,pi:-1,sp:true,partner:f.m[1-j].id,fav:FAV[m.id],tip:SP_TIP,w:SP_W}));});
+const ALLC=CUSTOMERS.concat(SPECIALS);
+const CU={}; ALLC.forEach(c=>CU[c.id]=c);
+const PA={}; PAIRS.forEach(p=>PA[p.id]=p);
+const famOpen=(f,isBonded)=>isBonded(f.grp.pairs[f.after]);   // when a HAPPYTAIL family arrives
+const PRICE_MULT=[1,1.6,2.5,4], UP_COST=[0,25,90,300], UP_SOLD=[0,15,50,120];
+const P_LVL=[1,1,2,3,4,5], P_UNLOCK=[0,80,400,1500,4000,9000], P_BASE=[6,10,18,30,46,70], P_PREP=[20,45,90,180,240,330], P_BATCH=[8,6,5,4,4,3];
+const SHOP_UP=[0,300,1200,4000,12000], MAX_LV=5;
+const DECOR=['','🪴','🪴 🏮','🪴 🏮 🌟','🪴 🏮 🌟 🎏'];
+const SH={}; SHOPS.forEach(s=>SH[s.id]=s);
+const PROD={}; SHOPS.forEach(s=>PRODUCTS[s.id].forEach((d,i)=>{const id=s.id+'-'+i; PROD[id]=Object.assign({},d,{id:id,shop:s,i:i});}));
+const LS='saki-shop-v1', LSB='saki-shop-backup-v1', LSA='saki-shop-art-v1';
+
+// ---------- Helpers ----------
+const $=s=>document.querySelector(s);
+const fmt=n=>Math.floor(n).toLocaleString('en-US');
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const stars=t=>'★'.repeat(t)+'☆'.repeat(4-t);
+const fmtTime=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+const need=l=>Math.round(15*Math.pow(l,1.6));
+function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+
+
+// ---------- Player's drawings ----------
+const ART_KEYS=new Set(['saki'].concat(CUSTOMERS.map(c=>c.id),PAIRS.map(p=>'pair:'+p.id)));
+const ASSET_ID=/^[A-Za-z0-9._-]{1,128}$/;
+// Pictures go to the artifact's asset store (S.art keeps only the asset id); where that store is not
+// available (opened outside Claude) a small copy is kept in this browser instead (localArt).
+const esc=v=>String(v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+let localArt={}; try{const r=lsGet(LSA); if(r){const o=JSON.parse(r); Object.keys(o).forEach(k=>{if(ART_KEYS.has(k)&&typeof o[k]==='string'&&o[k].startsWith('data:image/')) localArt[k]=o[k];});}}catch(e){}
+let assetsNS=null, artTarget=null;
+const whoOf=key=>key==='saki'?OWNER:(CU[key]||null);
+function artSrc(key){ const w=CU[key]; if(w&&w.img) return w.img; if(S&&S.art[key]) return '/_blob/'+S.art[key]; return localArt[key]||null; }
+function avatar(key,cls,sil){
+  const who=whoOf(key), src=artSrc(key);
+  if(src) return '<span class="av art '+(cls||'')+(sil?' sil':'')+'"><img src="'+esc(src)+'" alt="" data-fb="'+esc(who.e)+'"></span>';
+  return '<span class="av '+(cls||'')+(sil?' sil':'')+'" style="--c:'+(who.col||who.c)+(who.ring?';border-color:'+who.ring+';border-width:3px':'')+'">'+who.e+'</span>';
+}
+function sceneArt(pid){
+  const src=artSrc('pair:'+pid);
+  return '<span class="scene-av">'+(src?'<img src="'+esc(src)+'" alt="" data-fb="💞">':'💞')+'</span>';
+}
+function artLabel(key){ if(key==='saki') return OWNER.name; if(key.startsWith('pair:')){const p=PA[key.slice(5)];return 'ฉากคู่ '+p.name;} return CU[key].name; }
+// shrink a picked image: longest side `max` px, keeps transparency (PNG), WebP if the PNG is too big
+function shrinkImage(file,max){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{
+      URL.revokeObjectURL(url);
+      const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)), w=Math.max(1,Math.round(img.naturalWidth*k)), h=Math.max(1,Math.round(img.naturalHeight*k));
+      const cv=document.createElement('canvas'); cv.width=w; cv.height=h; const g=cv.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(img,0,0,w,h);
+      cv.toBlob(png=>{ if(png&&png.size<=900*1024) return res({blob:png,canvas:cv}); cv.toBlob(wb=>wb?res({blob:wb,canvas:cv}):rej(new Error('encode')),'image/webp',0.9); },'image/png');
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('decode'));};
+    img.src=url;
+  });
+}
+async function onArtPicked(file){
+  const key=artTarget; artTarget=null; if(!file||!key||!ART_KEYS.has(key)) return;
+  if(!/^image\/(png|jpeg|webp|gif)$/.test(file.type)){toast('ใช้ได้เฉพาะไฟล์รูป PNG, JPG, WebP หรือ GIF');return;}
+  toast('⏳ กำลังใส่รูป '+artLabel(key)+'…');
+  try{
+    if(assetsNS){
+      const r=await shrinkImage(file,512);
+      const up=await assetsNS.upload(r.blob,{type:r.blob.type});
+      S.art[key]=up.id; delete localArt[key]; saveLocalArt();
+    } else {
+      const r=await shrinkImage(file,256);
+      localArt[key]=r.canvas.toDataURL(r.blob.type==='image/png'?'image/png':'image/webp',0.85);
+      if(!saveLocalArt()){delete localArt[key];toast('พื้นที่ในเบราว์เซอร์เต็ม ใส่รูปเพิ่มไม่ได้');return;}
+    }
+    markDirty(true); renderAll(); refreshSheets();
+    toast('🖼️ ใส่รูป '+artLabel(key)+' แล้ว!'+(assetsNS?'':' (เก็บไว้ในเบราว์เซอร์นี้เท่านั้น)'));
+  }catch(e){
+    const code=e&&e.code;
+    toast(code==='too_large'?'ไฟล์ใหญ่เกินไป ลองย่อรูปก่อนนะ':code==='quota_or_state'?'ที่เก็บรูปของเกมเต็มแล้ว':code==='rate_limited'?'อัปโหลดถี่ไป รอสักครู่แล้วลองใหม่':'ใส่รูปไม่สำเร็จ ลองใหม่อีกครั้งนะ');
+  }
+}
+function saveLocalArt(){try{localStorage.setItem(LSA,JSON.stringify(localArt));return true;}catch(e){return false;}}
+function refreshSheets(){ if($('#bookBody')) renderBook(); if($('#artBody')) renderArt(); }
+// a drawing that no longer loads falls back to the badge
+document.addEventListener('error',e=>{const t=e.target; if(t&&t.tagName==='IMG'&&t.dataset.fb!==undefined){const box=t.parentNode; if(box){box.classList.remove('art'); box.textContent=t.dataset.fb;}}},true);
+
+let S=null;
+// The save of this game: v1, marked game:'saki' so it can never be mixed up with another game's save
+function newState(){
+  const s={v:2,game:'saki',coins:150,hearts:3,xp:0,level:1,lastTick:Date.now(),savedAt:0,cur:FIRST,shops:{},prods:{},custs:{},art:{},bonds:{},stats:{sold:0,earned:0}};
+  SHOPS.forEach(sh=>{s.shops[sh.id]={open:sh.id===FIRST,lvl:1,reg:0,slots:[null,null],stock:{},truck:null};});
+  Object.keys(PROD).forEach(id=>{s.prods[id]={u:id===FIRST+'-0',tier:1,sold:0};});
+  ALLC.forEach(c=>{s.custs[c.id]={met:!c.sp&&c.grp.shop===FIRST&&c.pi===0,visits:0,love:0};});
+  s.shops[FIRST].slots[0]={p:FIRST+'-0'};
+  s.shops[FIRST].stock[FIRST+'-0']=16;
+  return s;
+}
+function migrate(o){
+  const b=newState();
+  if(!o||typeof o!=='object'||(o.v!==1&&o.v!==2)||o.game!=='saki') return b;
+  // v1 (2026-12-05 morning) had the first 6-shop layout: its shops and products are gone, but coins, level,
+  // hearts, love, sweet pairs and the drawings carry over (character and pair ids did not change)
+  const s=Object.assign({},b,o);
+  s.shops=Object.assign({},b.shops,o.shops||{});
+  SHOPS.forEach(sh=>{
+    const src=s.shops[sh.id]||{};
+    const x=Object.assign({},b.shops[sh.id],src);
+    x.lvl=Math.min(MAX_LV,Math.max(1,x.lvl|0||1));
+    // stock: only real products, whole numbers
+    const stock={};
+    if(src.stock&&typeof src.stock==='object') Object.keys(src.stock).forEach(p=>{if(PROD[p]&&PROD[p].shop.id===sh.id) stock[p]=Math.max(0,src.stock[p]|0);});
+    x.slots=Array.isArray(src.slots)?src.slots.slice(0,x.lvl+1).map(z=>(!z||!PROD[z.p]||PROD[z.p].shop.id!==sh.id)?null:{p:z.p}):[];
+    while(x.slots.length<x.lvl+1) x.slots.push(null);
+    x.stock=stock;
+    const t=src.truck;
+    x.truck=(t&&typeof t==='object'&&t.items&&typeof t.items==='object'&&+t.end>0)?{items:Object.assign({},t.items),end:+t.end,start:+t.start||+t.end}:null;
+    x.reg=+x.reg||0; x.open=!!x.open;
+    s.shops[sh.id]=x;
+  });
+  s.v=2;
+  Object.keys(s.shops).forEach(k=>{if(!SH[k]) delete s.shops[k];});
+  s.shops[FIRST].open=true;
+  s.prods={}; Object.keys(PROD).forEach(id=>{const x=o.prods&&o.prods[id]; s.prods[id]=(x&&typeof x==='object')?{u:!!x.u,tier:Math.min(4,Math.max(1,x.tier|0||1)),sold:Math.max(0,x.sold|0)}:b.prods[id];});
+  s.prods[FIRST+'-0'].u=true; SHOP_IDS.forEach(id=>{if(s.shops[id].open) s.prods[id+'-0'].u=true;});
+  s.custs={};
+  ALLC.forEach(c=>{const x=(o.custs&&o.custs[c.id])||{};s.custs[c.id]={met:!!(x.met||b.custs[c.id].met),visits:Math.max(0,x.visits|0),love:Math.max(0,x.love|0)};});
+  // Keep the pair chain honest: a pair is met only when the pair before it is fully delighted
+  // (the first pair of a shop: when the shop is open). Love and visits are kept.
+  const delightedIn=id=>s.custs[id].met&&LOVE.filter(x=>s.custs[id].love>=x).length>=3;
+  CUSTOMERS.forEach(c=>{
+    const prev=c.pi>0?c.grp.pairs[c.pi-1]:null;
+    const ok=prev?prev.m.every(m=>delightedIn(m.id)):(s.shops[c.grp.shop]&&s.shops[c.grp.shop].open);
+    if(!ok) s.custs[c.id].met=false;
+  });
+  // a HAPPYTAIL family only after its pair became a sweet pair
+  SPECIALS.forEach(c=>{if(!famOpen(c.pair,p=>p.m.every(m=>delightedIn(m.id)))) s.custs[c.id].met=false;});
+  // art: only pointers to the player's uploaded pictures (asset ids), nothing else
+  s.art={}; if(o.art&&typeof o.art==='object') Object.keys(o.art).forEach(k=>{const v=o.art[k];if(ART_KEYS.has(k)&&typeof v==='string'&&ASSET_ID.test(v)) s.art[k]=v;});
+  s.bonds={}; if(o.bonds&&typeof o.bonds==='object') PAIRS.concat(HT).forEach(p=>{if(o.bonds[p.id]&&p.m.every(m=>s.custs[m.id].met)) s.bonds[p.id]=+o.bonds[p.id]||1;});
+  s.stats=Object.assign({},b.stats,o.stats||{});
+  if(!SH[s.cur]) s.cur=FIRST;
+  s.coins=+s.coins||0; s.hearts=Math.max(0,s.hearts|0); s.xp=+s.xp||0; s.level=Math.max(1,s.level|0); s.lastTick=+s.lastTick||Date.now();
+  return s;
+}
+const price=(pid,tier)=>{const d=PROD[pid];tier=tier||S.prods[pid].tier;return Math.max(1,Math.round(P_BASE[d.i]*d.shop.m*PRICE_MULT[tier-1]));};
+const batch=pid=>{const d=PROD[pid];return P_BATCH[d.i]+(S.shops[d.shop.id].lvl-1);};
+const stockCost=pid=>{const d=PROD[pid];return Math.max(1,Math.round(batch(pid)*P_BASE[d.i]*d.shop.m*0.4));};
+const prepMs=pid=>{const d=PROD[pid];return Math.round(P_PREP[d.i]*1000*(1-0.08*(S.shops[d.shop.id].lvl-1)));};
+const unlockCost=pid=>{const d=PROD[pid];return Math.round(P_UNLOCK[d.i]*d.shop.m);};
+const upCost=pid=>{const d=PROD[pid];return Math.round(UP_COST[S.prods[pid].tier]*P_BASE[d.i]*d.shop.m);};
+const shopUpCost=id=>Math.round(SHOP_UP[S.shops[id].lvl]*SH[id].m);
+const cap=id=>Math.round(200*S.shops[id].lvl*SH[id].m);
+function look(pid,tier){const t=PROD[pid].t[(tier||S.prods[pid].tier)-1];return {e:t[0],top:t[1],name:t[2]};}
+function plate(pid,tier,cls){tier=tier||S.prods[pid].tier;const l=look(pid,tier);
+  return '<span class="plate t'+tier+(cls?' '+cls:'')+'" aria-hidden="true"><span class="main">'+l.e+'</span>'+(l.top?'<span class="top">'+l.top+'</span>':'')+'</span>';}
+const truckCap=id=>3+S.shops[id].lvl;
+const stockOf=(sid,pid)=>S.shops[sid].stock[pid]||0;
+const stockCap=pid=>batch(pid)*(S.shops[PROD[pid].shop.id].lvl+1);
+const favsIn=(c,sid)=>c.fav.filter(p=>PROD[p]&&PROD[p].shop.id===sid);
+const heartChance=c=>Math.min(0.5,0.12*c.tip+0.03);
+const heartAmt=c=>c.tip>=3?3:c.tip>=2?2:1;
+const rushCost=t=>Math.max(1,Math.ceil((t.end-Date.now())/60000));
+function slotState(s,sid){if(!s) return 'empty'; return stockOf(sid,s.p)>0?'ready':'out';}
+function orderTotals(sid,items){let boxes=0,cost=0,ms=0;Object.keys(items).forEach(p=>{const n=items[p]|0;if(n<=0||!PROD[p])return;boxes+=n;cost+=n*stockCost(p);ms+=n*prepMs(p);});return {boxes:boxes,cost:cost,ms:ms};}
+function deliver(sid,now,quiet){
+  const sh=S.shops[sid], t=sh.truck; if(!t||t.end>now) return false;
+  Object.keys(t.items).forEach(p=>{if(PROD[p]&&PROD[p].shop.id===sid) sh.stock[p]=(sh.stock[p]||0)+Math.max(0,t.items[p]|0);});
+  sh.truck=null;
+  if(!quiet) toast('🚚 ของมาส่งที่'+SH[sid].name+'แล้ว!');
+  return true;
+}
+
+
+// ---------- Game logic ----------
+const pendingLevels=[]; const modalQ=[];
+function addXp(n){
+  S.xp+=n;
+  while(S.xp>=need(S.level)){S.xp-=need(S.level);S.level++;const reward=S.level*50;S.coins+=reward;pendingLevels.push({lv:S.level,reward:reward});}
+}
+const loveLv=c=>{const l=S.custs[c.id].love||0;return LOVE.filter(x=>l>=x).length;};
+const delighted=c=>loveLv(c)>=3;
+const prevPair=c=>c.pi>0?c.grp.pairs[c.pi-1]:null;
+const bonded=p=>p.m.every(m=>S.custs[m.id].met&&delighted(CU[m.id]));
+const pairNames=p=>p.m.map(m=>m.name).join(' & ');
+function checkUnlocks(quiet){
+  checkPairs(quiet); checkFamilies(quiet);
+}
+function checkFamilies(quiet){
+  HT.forEach(f=>{
+    const fresh=f.m.filter(m=>!S.custs[m.id].met);
+    if(fresh.length&&famOpen(f,bonded)){fresh.forEach(m=>S.custs[m.id].met=true);
+      if(!quiet) modalQ.push('<div class="morph">'+avatar(f.m[0].id,'xl')+avatar(f.m[1].id,'xl')+'</div><h3>✨ ลูกค้าพิเศษมาแล้ว!</h3><p><b>'+esc(f.name)+'</b> จาก HAPPYTAIL เริ่มแวะมาที่'+SH[f.shop].name+'</p><p>มาด้วยกันเสมอ จ่ายเพิ่ม x'+(SP_TIP*PAIR_TIP)+' แต่นานๆ มาที</p><p>ทำให้ถูกใจสุดๆ ทั้งคู่ รับ ❤️'+SP_GIFT+' 🎁</p>');}
+    if(!S.bonds[f.id]&&bonded(f)){
+      S.bonds[f.id]=Date.now(); S.hearts+=SP_GIFT;
+      if(!quiet) modalQ.push('<div class="morph">'+avatar(f.m[0].id,'xl')+avatar(f.m[1].id,'xl')+'</div><h3>✨ ครอบครัว HAPPYTAIL!</h3><p>'+esc(f.name)+' ถูกใจร้านซากิสุดๆ ทั้งคู่</p><p>ได้ ❤️'+SP_GIFT+' เป็นของขวัญ</p>');
+    }
+  });
+}
+function checkPairs(quiet){
+  PAIRS.forEach(p=>{
+    // a new pair arrives together
+    const fresh=p.m.filter(m=>!S.custs[m.id].met);
+    if(fresh.length){
+      const prev=p.pi>0?p.grp.pairs[p.pi-1]:null;
+      const ok=prev?bonded(prev):S.shops[p.grp.shop].open;
+      if(ok){fresh.forEach(m=>S.custs[m.id].met=true);if(!quiet) toast('คู่ใหม่มาแล้ว! '+p.m.map(m=>m.e).join('')+' '+p.name+' ('+pairNames(p)+') เริ่มแวะมาที่ร้านซากิ');}
+    }
+    // both delighted: the pair becomes a sweet pair (once)
+    if(!S.bonds[p.id]&&bonded(p)){
+      S.bonds[p.id]=Date.now(); S.hearts+=5;
+      if(!quiet) modalQ.push('<div class="morph">'+avatar(p.m[0].id,'lg')+'<span style="font-size:30px">💞</span>'+avatar(p.m[1].id,'lg')+'</div><h3>'+esc(p.name)+' คู่หวานของร้าน!</h3><p>'+esc(pairNames(p))+' ถูกใจร้านซากิสุดๆ ทั้งคู่</p><p>ต่อไปจะชวนกันมาร้านด้วยกัน จ่ายเพิ่ม x'+PAIR_TIP+' ได้ ❤️5 เป็นของขวัญ</p><p>ช่อง "ฉากคู่" ในสมุดลูกค้าเปิดให้ใส่รูปวาดแล้ว 🖼️</p>');
+    }
+  });
+}
+// one customer, one item. `forced` = a given customer (the partner of a sweet pair), `together` = shopping as a pair
+function visit(sid,now,forced,together){
+  const sh=S.shops[sid];
+  let c=forced;
+  if(!c){
+    const pool=ALLC.filter(x=>S.custs[x.id].met&&favsIn(x,sid).length);
+    if(!pool.length) return null;
+    let r=Math.random()*pool.reduce((a,x)=>a+x.w,0); c=pool[0];
+    for(const x of pool){r-=x.w;if(r<0){c=x;break;}}
+    const mate=CU[c.partner];
+    together=(c.sp||bonded(c.pair))&&favsIn(mate,sid).length>0;
+  }
+  const mine=favsIn(c,sid);
+  const got=[], cp=cap(sid), tip=c.tip*(together?PAIR_TIP:1); let res='ok', earned=0;
+  const sl=sh.slots.filter(s=>s&&mine.indexOf(s.p)>=0&&(sh.stock[s.p]||0)>0);
+  if(sl.length){
+    if(sh.reg>=cp) res='full';
+    else{
+      const s=sl[Math.floor(Math.random()*sl.length)];
+      sh.stock[s.p]--;
+      const p=S.prods[s.p], add=Math.min(Math.round(price(s.p)*tip),cp-sh.reg);
+      sh.reg+=add; earned+=add; p.sold++; S.stats.sold++; addXp(p.tier); got.push(look(s.p).e);
+    }
+  }
+  if(!got.length&&res!=='full') res='empty';
+  S.custs[c.id].visits=(S.custs[c.id].visits||0)+1;
+  let heart=0, loveUp=0;
+  if(got.length){
+    if(Math.random()<heartChance(c)){heart=heartAmt(c);S.hearts+=heart;}
+    if(together&&forced){heart+=1;S.hearts+=1;}            // a pair date leaves one extra heart
+    const before=loveLv(c); S.custs[c.id].love=(S.custs[c.id].love||0)+got.length; const after=loveLv(c);
+    if(after>before){
+      loveUp=after; const bonus=after>=3?3:1; S.hearts+=bonus; heart+=bonus;
+      if(after>=3) toast('😍 '+c.e+' '+c.name+' ถูกใจร้านซากิสุดๆ! ได้ ❤️'+bonus);
+    }
+    checkUnlocks();
+  }
+  return {c:c,got:got,res:res,earned:earned,heart:heart,loveUp:loveUp,together:!!together,want:mine[Math.floor(Math.random()*mine.length)]};
+}
+// a visit plus, for a sweet pair, the partner shopping alongside
+function visitGroup(sid,now){
+  const r=visit(sid,now); if(!r) return [];
+  const out=[r];
+  if(r.together){const r2=visit(sid,now,CU[r.c.partner],true); if(r2) out.push(r2);}
+  return out;
+}
+
+function simulate(ms){
+  ms=Math.min(ms,6*3600e3);
+  const now=Date.now(); let sold=0, earned=0; const h0=S.hearts;
+  SHOPS.forEach(s=>{
+    const sh=S.shops[s.id]; if(!sh.open) return;
+    deliver(s.id,now,true);
+    const n=Math.min(Math.floor(ms/6200),3000);   // ≈ live rate: a group of ~1.45 every ~9 s (about a third fewer than before)
+    for(let i=0;i<n;){
+      if(!sh.slots.some(x=>x&&(sh.stock[x.p]||0)>0)||sh.reg>=cap(s.id)) break;
+      const g=visitGroup(s.id,now); if(!g.length) break;
+      g.forEach(r=>{sold+=r.got.length; earned+=r.earned;}); i+=g.length;
+    }
+  });
+  return {sold:sold,earned:earned,hearts:S.hearts-h0};
+}
+function offline(gap){
+  const r=simulate(gap); S.lastTick=Date.now();
+  if(r.sold>0){
+    modalQ.push('<div style="font-size:46px">🌙</div><h3>ระหว่างที่ปิดเกมไป</h3><p>ลูกค้าแวะมาซื้อของไป <b class="num">'+fmt(r.sold)+'</b> ชิ้น</p><p>ได้เงิน <b class="num">🪙'+fmt(r.earned)+'</b> รออยู่ในลิ้นชักแต่ละร้าน</p>'+(r.hearts>0?'<p>ลูกค้าให้ใจมาด้วย <b class="num">❤️'+fmt(r.hearts)+'</b></p>':''));
+    markDirty(true);
+  }
+}
+
+// ---------- Actions ----------
+function spend(n){if(S.coins<n){toast('เหรียญไม่พอ ขาดอีก 🪙'+fmt(n-S.coins));return false;}S.coins-=n;return true;}
+const A={
+  shop(d){S.cur=d.id;markDirty(true);renderAll();window.scrollTo({top:0,behavior:'smooth'});},
+  'open-shop'(d){const s=SH[d.id];if(S.level<s.lv){toast('ต้องถึงเลเวล '+s.lv+' ก่อน');return;}if(!spend(s.cost))return;
+    S.shops[s.id].open=true;S.prods[s.id+'-0'].u=true;S.cur=s.id;checkUnlocks();markDirty(true);renderAll();
+    const first=GROUPS.find(g=>g.shop===s.id).pairs[0];
+    modalQ.push('<div style="font-size:56px">'+s.ic+'</div><h3>เปิด'+s.name+'แล้ว!</h3><p>เริ่มจากวางสินค้าชิ้นแรกบนชั้นวางได้เลย</p><div class="morph">'+first.m.map(m=>avatar(m.id,'lg')).join('')+'</div><p>ลูกค้าคู่แรกของร้าน: <b>'+esc(first.name)+'</b> ('+esc(pairNames(first))+')</p>');showQueued();},
+  slot(d){openPicker(+d.idx);},
+  place(d){const i=+d.idx, sh=S.shops[S.cur];
+    if(d.pid==='none'){sh.slots[i]=null;}
+    else{ if(!S.prods[d.pid]||!S.prods[d.pid].u) return;
+      const other=sh.slots.findIndex((s,k)=>k!==i&&s&&s.p===d.pid); if(other>=0) sh.slots[other]=null;
+      sh.slots[i]={p:d.pid}; }
+    markDirty(true);closeSheet();renderShelves(true);updateLive();},
+  order(){openOrder();},
+  'ord-plus'(d){const sh=S.shops[S.cur];if(orderTotals(S.cur,orderDraft).boxes>=truckCap(S.cur)){toast('รถเต็มแล้ว ขนได้ '+truckCap(S.cur)+' กล่องต่อรอบ');return;}
+    const n=(orderDraft[d.pid]||0)+1;
+    if(stockOf(S.cur,d.pid)+n*batch(d.pid)>stockCap(d.pid)){toast('คลังเก็บ'+look(d.pid).name+'ได้สูงสุด '+stockCap(d.pid)+' ชิ้น ลองสั่งอย่างอื่นเพิ่มแทน');return;}
+    orderDraft[d.pid]=n;renderOrder();},
+  rush(){const sh=S.shops[S.cur], t=sh.truck; if(!t) return; const c=rushCost(t);
+    if(S.hearts<c){toast('ใจไม่พอ ต้องใช้ ❤️'+c+' (มี '+S.hearts+') ขายของต่ออีกหน่อยนะ ลูกค้าจะให้ใจมาเรื่อยๆ');return;}
+    S.hearts-=c; t.end=Date.now(); deliver(S.cur,Date.now(),true); markDirty(true); renderTruck(true); updateLive(); toast('❤️ ใช้ใจ '+c+' ดวง รถมาส่งทันที!');},
+  'ord-minus'(d){if((orderDraft[d.pid]||0)>0) orderDraft[d.pid]--;renderOrder();},
+  'ord-send'(){const sh=S.shops[S.cur];if(sh.truck){toast('รถยังส่งของรอบก่อนไม่เสร็จ');return;}
+    const t=orderTotals(S.cur,orderDraft);if(t.boxes<=0) return;if(t.boxes>truckCap(S.cur)) return;
+    if(Object.keys(orderDraft).some(p=>(orderDraft[p]|0)>0&&stockOf(S.cur,p)+(orderDraft[p]|0)*batch(p)>stockCap(p))){toast('มีสินค้าเกินที่คลังเก็บได้ ลดจำนวนลงก่อนนะ');renderOrder();return;}
+    if(!spend(t.cost)) return;
+    const items={};Object.keys(orderDraft).forEach(p=>{const n=orderDraft[p]|0;if(n>0) items[p]=n*batch(p);});
+    const now=Date.now();sh.truck={items:items,start:now,end:now+t.ms};orderDraft={};
+    markDirty(true);closeSheet();renderTruck(true);updateLive();toast('🚚 รถออกไปรับของแล้ว อีก '+fmtTime(t.ms)+' ถึงร้าน');},
+  'unlock-prod'(d){const pid=d.pid, pd=PROD[pid];if(S.shops[pd.shop.id].lvl<P_LVL[pd.i]){toast('ต้องขยายร้านเป็น Lv.'+P_LVL[pd.i]+' ก่อน');return;}
+    if(!spend(unlockCost(pid)))return;S.prods[pid].u=true;markDirty(true);renderAll();toast('ปลดล็อก '+look(pid,1).name+' แล้ว! วางขายบนชั้นได้เลย');},
+  'upgrade-prod'(d){const pid=d.pid, p=S.prods[pid];if(p.tier>=4) return;
+    if(p.sold<UP_SOLD[p.tier]){toast('ต้องขายให้ครบ '+UP_SOLD[p.tier]+' ชิ้นก่อน');return;}
+    const old=p.tier, oldPrice=price(pid);if(!spend(upCost(pid)))return;p.tier++;checkUnlocks();markDirty(true);renderAll();
+    modalQ.push('<h3>✨ สินค้าเปลี่ยนโฉม!</h3><div class="morph">'+plate(pid,old)+'<span style="font-size:22px">➜</span>'+plate(pid,p.tier,'lg')+'</div><p><b>'+look(pid,old).name+'</b> กลายเป็น <b>'+look(pid).name+'</b></p><p class="stars">'+stars(p.tier)+'</p><p>ราคาขาย 🪙'+fmt(oldPrice)+' ➜ <b>🪙'+fmt(price(pid))+'</b></p>');showQueued();},
+  'upgrade-shop'(d){const sh=S.shops[d.id];if(sh.lvl>=MAX_LV) return;if(!spend(shopUpCost(d.id)))return;
+    sh.lvl++;sh.slots.push(null);markDirty(true);renderAll();
+    const newly=PRODUCTS[d.id].map((x,i)=>i).filter(i=>P_LVL[i]===sh.lvl);
+    modalQ.push('<div style="font-size:50px">'+SH[d.id].ic+'</div><h3>'+SH[d.id].name+' Lv.'+sh.lvl+'</h3><p>ได้ชั้นวางเพิ่ม 1 ช่อง รถขนได้ '+truckCap(d.id)+' กล่อง กล่องใหญ่ขึ้น ส่งเร็วขึ้น ลิ้นชักใหญ่ขึ้น</p><p>หน้าร้านมีของตกแต่งเพิ่มด้วย '+(DECOR[sh.lvl-1]||'')+'</p>'+(newly.length?'<p>ปลดล็อกสินค้าใหม่ได้แล้ว: <b>'+newly.map(i=>look(d.id+'-'+i,1).name).join(', ')+'</b></p>':''));showQueued();},
+  collect(d){const sh=S.shops[d.id], n=sh.reg;if(n<=0){toast('ลิ้นชักยังว่างอยู่');return;}
+    sh.reg=0;S.coins+=n;S.stats.earned+=n;markDirty(true);floatCoin('+'+fmt(n));updateLive();},
+  book(){openBook();}, 'book-fam'(d){bookFam=d.id;renderBook();},
+  art(){openArt();},
+  'art-up'(d){if(!ART_KEYS.has(d.key)) return; artTarget=d.key; const f=$('#artFile'); f.value=''; f.click();},
+  'art-del'(d,el){if(!ART_KEYS.has(d.key)) return;
+    if(!el.classList.contains('armed')){el.classList.add('armed','danger');el.textContent='กดอีกครั้งเพื่อเอาออก';clearTimeout(el._t);el._t=setTimeout(()=>{el.classList.remove('armed','danger');el.textContent='เอาออก';},5000);return;}
+    delete S.art[d.key]; delete localArt[d.key]; saveLocalArt(); markDirty(true); renderAll(); refreshSheets(); toast('เอารูป '+artLabel(d.key)+' ออกแล้ว กลับไปใช้ตัวแทน');}, settings(){openSettings();}, close(){closeSheet();},
+  'modal-ok'(){closeModal();},
+  reset(d,el){
+    if(!el.classList.contains('armed')){el.classList.add('armed','danger');el.textContent='แน่ใจนะ? กดอีกครั้งเพื่อลบความคืบหน้า';
+      clearTimeout(el._t);el._t=setTimeout(()=>{el.classList.remove('armed','danger');el.textContent='เริ่มเกมใหม่';},5000);return;}
+    const old=JSON.parse(JSON.stringify(S));saveBackup(old);
+    S=newState();S.savedAt=Date.now();freshLocal=false;markDirty(true);closeSheet();renderAll();
+    toast('เริ่มใหม่แล้ว เซฟเก่าเก็บไว้ในตั้งค่า กด "ย้อนคืนเซฟเก่า" ได้');},
+  restore(d,el){
+    const b=getBackup();if(!b){toast('ไม่มีเซฟสำรอง');return;}
+    if(!el.classList.contains('armed')){el.classList.add('armed','gold');el.textContent='กดอีกครั้งเพื่อสลับกลับไปเซฟเก่า';
+      clearTimeout(el._t);el._t=setTimeout(()=>{el.classList.remove('armed','gold');el.textContent='ย้อนคืนเซฟเก่า';},5000);return;}
+    const cur=JSON.parse(JSON.stringify(S));S=migrate(b);saveBackup(cur);S.lastTick=Date.now();markDirty(true);closeSheet();renderAll();
+    toast('สลับกลับไปเซฟเก่าแล้ว เกมที่เพิ่งเล่นถูกเก็บเป็นเซฟสำรองแทน');}
+};
+let orderDraft={};
+
+// ---------- Rendering ----------
+let lastStreetSig='', lastFrontSig='', lastShelfSig='', lastMenuSig='', lastExpandSig='', lastTruckSig='';
+function renderAll(){lastStreetSig=lastFrontSig=lastShelfSig=lastMenuSig=lastExpandSig=lastTruckSig='';renderStreet();renderShop();updateLive();}
+function renderStreet(){
+  const sig=S.cur+'|'+S.level+'|'+SHOPS.map(s=>+S.shops[s.id].open+(S.coins>=s.cost?'c':'')).join('');
+  if(sig===lastStreetSig) return; lastStreetSig=sig;
+  $('#street').innerHTML=SHOPS.map(s=>{
+    const o=S.shops[s.id].open, can=!o&&S.level>=s.lv;
+    return '<button class="chip'+(s.id===S.cur?' on':'')+(o?'':' locked')+(can?' can':'')+'" data-act="shop" data-id="'+s.id+'"><span class="ic">'+s.ic+'</span>'+s.name+(o?'':' <small>'+(can?'เปิดได้แล้ว!':'🔒 Lv.'+s.lv)+'</small>')+'</button>';
+  }).join('');
+  const nav=$('#street'), on=nav.querySelector('.chip.on');
+  if(on){const left=on.offsetLeft, right=left+on.offsetWidth; if(left<nav.scrollLeft||right>nav.scrollLeft+nav.clientWidth) nav.scrollLeft=Math.max(0,left-(nav.clientWidth-on.offsetWidth)/2);}
+}
+function renderShop(){
+  const s=SH[S.cur], sh=S.shops[s.id];
+  const sig=s.id+'|'+sh.open+'|'+sh.lvl;
+  if(sig===lastFrontSig) return; lastFrontSig=sig; lastShelfSig=lastMenuSig=lastExpandSig=lastTruckSig='';
+  if(!sh.open){
+    $('#shopView').innerHTML='<section class="card locked-shop"><div class="big">'+s.ic+'</div><h2>'+s.name+'</h2>'+
+      '<p style="margin:0;color:var(--muted)">'+(S.level>=s.lv?'ค่าเปิดร้าน 🪙'+fmt(s.cost):'เปิดได้ตอนถึงเลเวล '+s.lv+' (ตอนนี้ Lv.'+S.level+')')+'</p>'+
+      '<div class="teaser">'+PRODUCTS[s.id].map((x,i)=>plate(s.id+'-'+i,1,'sm')).join('')+'</div>'+
+      '<button class="btn primary" id="openShopBtn" data-act="open-shop" data-id="'+s.id+'"'+(S.level<s.lv?' disabled':'')+'>เปิดร้าน 🪙'+fmt(s.cost)+'</button></section>';
+    return;
+  }
+  $('#shopView').innerHTML=
+   '<section class="front" style="--shop:'+s.col+'">'+
+     '<div class="awning"></div>'+
+     '<div class="sign"><span>'+s.ic+'</span><span>'+s.name+'</span><span class="lv">Lv.'+sh.lvl+'</span></div>'+
+     '<div class="scene" id="floor"><div class="decor" aria-hidden="true">'+DECOR[sh.lvl-1]+'</div><div class="keeper" aria-hidden="true">'+avatar('saki')+'</div><div class="counter"></div></div>'+
+     '<div class="reg" id="reg"><span style="font-size:24px" aria-hidden="true">💰</span><div class="reg-info"><div class="t">ลิ้นชัก <span id="regAmt" class="num">0</span> <small style="color:var(--muted)">/ <span id="regCap" class="num"></span></small></div><div class="reg-bar" id="regBar"><i></i></div></div>'+
+     '<button class="btn gold" id="collectBtn" data-act="collect" data-id="'+s.id+'">เก็บเงิน</button></div>'+
+   '</section>'+
+   '<section><h2>คลังสินค้า & รถส่งของ</h2><div id="truck"></div></section>'+
+   '<section><h2>ชั้นวางสินค้า</h2><div id="shelfHint"></div><div class="shelves" id="shelves"></div></section>'+
+   '<section><h2>เมนูร้าน</h2><div class="menu" id="menu"></div></section>'+
+   '<section id="expand"></section>';
+}
+function renderShelves(force){
+  const el=$('#shelves'); if(!el) return;
+  const sh=S.shops[S.cur];
+  const sig=sh.slots.map(s=>{const st=slotState(s,S.cur);return st+(s?s.p+S.prods[s.p].tier:'');}).join('|');
+  if(!force&&sig===lastShelfSig) return; lastShelfSig=sig;
+  el.innerHTML=sh.slots.map((s,i)=>{
+    const st=slotState(s,S.cur);
+    if(st==='empty') return '<div class="slot empty"><button class="slot-main" data-act="slot" data-idx="'+i+'"><span class="plus">＋</span><span class="nm">วางสินค้า</span><span class="st">ชั้นที่ '+(i+1)+'</span></button></div>';
+    const l=look(s.p);
+    const inner=st==='ready'?'<span class="st">ในคลัง <b data-q="'+s.p+'" class="num">'+stockOf(S.cur,s.p)+'</b> ชิ้น · 🪙'+fmt(price(s.p))+'</span>':'<span class="st">ของหมด! สั่งเพิ่มที่รถส่งของ</span>';
+    return '<div class="slot'+(st==='out'?' out':'')+'"><button class="slot-main" data-act="slot" data-idx="'+i+'" aria-label="เปลี่ยนสินค้าบนชั้นที่ '+(i+1)+'">'+plate(s.p,0,st==='out'?'dim':'')+'<span class="nm">'+l.name+'</span>'+inner+'</button></div>';
+  }).join('');
+  const hint=$('#shelfHint');
+  if(hint) hint.innerHTML=(S.stats.sold<40)?'<div class="hint">👆 ชั้นวางเลือกว่าจะขายอะไร (แตะเพื่อเปลี่ยนได้ฟรี) ของจะถูกดึงจากคลังมาขายเอง ของใกล้หมดก็กด "สั่งของ" ให้รถไปรับมาเก็บในคลังไว้ล่วงหน้า แล้วอย่าลืมกด "เก็บเงิน" นะ</div>':'';
+  updateShelfLive();
+}
+function updateShelfLive(){
+  document.querySelectorAll('[data-q]').forEach(e=>{e.textContent=fmt(stockOf(S.cur,e.dataset.q));});
+  document.querySelectorAll('[data-stk]').forEach(e=>{e.textContent=fmt(stockOf(S.cur,e.dataset.stk));});
+  const t=S.shops[S.cur].truck, now=Date.now();
+  const bar=$('#truckBar'), tm=$('#truckTime');
+  if(t&&bar){bar.style.width=Math.min(100,(now-t.start)/Math.max(1,t.end-t.start)*100)+'%';}
+  if(t&&tm){tm.textContent=fmtTime(t.end-now);}
+  const rc=$('#rushCost'), rb=$('#rushBtn');
+  if(t&&rc){const c=rushCost(t);rc.textContent=c;rb.classList.toggle('short',S.hearts<c);}
+  document.querySelectorAll('[data-hearts]').forEach(e=>{e.textContent=fmt(S.hearts);});
+}
+function renderTruck(force){
+  const el=$('#truck'); if(!el) return;
+  const sh=S.shops[S.cur], t=sh.truck;
+  const ids=PRODUCTS[S.cur].map((x,i)=>S.cur+'-'+i).filter(p=>S.prods[p].u);
+  const sig=(t?'T'+Object.keys(t.items).join(','):'I')+'|'+ids.map(p=>p+S.prods[p].tier).join(',')+'|'+truckCap(S.cur);
+  if(!force&&sig===lastTruckSig) return; lastTruckSig=sig;
+  const stockRow='<div class="stock">'+ids.map(p=>'<span class="stk">'+plate(p,0,'sm')+'<span><b data-stk="'+p+'" class="num">'+fmt(stockOf(S.cur,p))+'</b><small class="stk-cap num">/'+fmt(stockCap(p))+'</small></span></span>').join('')+'</div>';
+  let truckRow;
+  if(t){
+    const what=Object.keys(t.items).map(p=>PROD[p]?look(p).e+'×'+t.items[p]:'').join('  ');
+    truckRow='<div class="truck busy"><span class="truck-ic" aria-hidden="true">🚚</span><div class="truck-info"><b>รถกำลังขนของมา</b><span class="line">'+what+'</span><span class="bar"><i id="truckBar"></i></span>'+
+      '<div class="rush"><button class="btn sm gold" id="rushBtn" data-act="rush">เร่งให้ถึงเลย ❤️<span id="rushCost" class="num">1</span></button><span class="line">มีใจ <span data-hearts class="num">0</span> ดวง</span></div></div><span class="truck-time num" id="truckTime"></span></div>';
+  } else {
+    truckRow='<div class="truck"><span class="truck-ic idle" aria-hidden="true">🚚</span><div class="truck-info"><b>รถว่าง พร้อมไปรับของ</b><span class="line">ขนได้ '+truckCap(S.cur)+' กล่องต่อรอบ</span></div><button class="btn primary" id="orderBtn" data-act="order">สั่งของ</button></div>';
+  }
+  el.innerHTML='<div class="card">'+stockRow+truckRow+'</div>';
+  updateShelfLive();
+}
+function prodSig(pid){const p=S.prods[pid], d=PROD[pid];
+  if(!p.u) return 'L'+(S.shops[d.shop.id].lvl>=P_LVL[d.i]?1:0)+(S.coins>=unlockCost(pid)?1:0);
+  return 'U'+p.tier+(p.tier<4?(p.sold>=UP_SOLD[p.tier]?1:0)+(S.coins>=upCost(pid)?1:0):'');}
+function renderMenu(){
+  const el=$('#menu'); if(!el) return;
+  const ids=PRODUCTS[S.cur].map((x,i)=>S.cur+'-'+i);
+  const sig=ids.map(prodSig).join('|')+'|'+ALLC.filter(c=>S.custs[c.id].met).length;
+  const fans=pid=>{const f=ALLC.filter(c=>c.fav.indexOf(pid)>=0), met=f.filter(c=>S.custs[c.id].met);
+    return '<span class="fans">ลูกค้าที่ชอบ: <b>'+(met.map(c=>avatar(c.id,'xs')).join('')||'—')+'</b>'+(f.length>met.length?' +ยังไม่เจออีก '+(f.length-met.length):'')+'</span>';};
+  if(sig!==lastMenuSig){ lastMenuSig=sig;
+    el.innerHTML=ids.map(pid=>{
+      const p=S.prods[pid], d=PROD[pid], shLv=S.shops[d.shop.id].lvl;
+      if(!p.u){
+        const lvOk=shLv>=P_LVL[d.i];
+        return '<div class="prod locked">'+plate(pid,1,lvOk?'':'sil')+'<div class="info"><span class="nm">'+(lvOk?look(pid,1).name:'สินค้าลับ ???')+'</span>'+
+          '<span class="line">'+(lvOk?'ขายชิ้นละ 🪙'+fmt(price(pid,1))+' · ทำครั้งละ '+batch(pid)+' ชิ้น':'ขยายร้านเป็น Lv.'+P_LVL[d.i]+' เพื่อปลดล็อก')+'</span>'+(lvOk?fans(pid):'')+
+          (lvOk?'<div class="row"><button class="btn sm primary" data-act="unlock-prod" data-pid="'+pid+'"'+(S.coins<unlockCost(pid)?' disabled':'')+'>ปลดล็อก 🪙'+fmt(unlockCost(pid))+'</button></div>':'')+'</div></div>';
+      }
+      const t=p.tier;
+      let row;
+      if(t>=4) row='<span class="maxed">✨ ร่างสุดท้ายแล้ว</span>';
+      else { const req=UP_SOLD[t], ok=p.sold>=req;
+        row='<span class="next">'+plate(pid,t+1,'sm sil')+'ร่างถัดไป ???</span>'+
+          '<button class="btn sm '+(ok?'primary':'')+'" data-act="upgrade-prod" data-pid="'+pid+'"'+(!ok||S.coins<upCost(pid)?' disabled':'')+'>'+(ok?'อัปเกรด 🪙'+fmt(upCost(pid)):'ขายอีก <span data-left="'+pid+'" class="num">'+(req-p.sold)+'</span> ชิ้น')+'</button>'; }
+      return '<div class="prod">'+plate(pid)+'<div class="info"><span class="nm">'+look(pid).name+'</span><span class="stars" aria-label="ขั้น '+t+' จาก 4">'+stars(t)+'</span>'+
+        '<span class="line">ขายชิ้นละ 🪙'+fmt(price(pid))+' · ขายไปแล้ว <span data-sold="'+pid+'" class="num">'+fmt(p.sold)+'</span> ชิ้น</span>'+fans(pid)+'<div class="row">'+row+'</div></div></div>';
+    }).join('');
+  }
+  el.querySelectorAll('[data-sold]').forEach(e=>{e.textContent=fmt(S.prods[e.dataset.sold].sold);});
+  el.querySelectorAll('[data-left]').forEach(e=>{const p=S.prods[e.dataset.left];e.textContent=Math.max(0,UP_SOLD[p.tier]-p.sold);});
+}
+function renderExpand(){
+  const el=$('#expand'); if(!el) return;
+  const sh=S.shops[S.cur];
+  const sig=sh.lvl+'|'+(sh.lvl<MAX_LV&&S.coins>=shopUpCost(S.cur));
+  if(sig===lastExpandSig) return; lastExpandSig=sig;
+  if(sh.lvl>=MAX_LV){el.innerHTML='<h2>ขยายร้าน</h2><div class="card"><b>ร้านนี้ขยายเต็มที่แล้ว Lv.'+MAX_LV+' 🎉</b></div>';return;}
+  const nxt=sh.lvl+1, newP=PRODUCTS[S.cur].map((x,i)=>i).filter(i=>P_LVL[i]===nxt);
+  el.innerHTML='<h2>ขยายร้าน</h2><div class="card"><b>Lv.'+sh.lvl+' ➜ Lv.'+nxt+'</b><ul><li>ชั้นวางเพิ่ม 1 ช่อง (เป็น '+(nxt+1)+' ช่อง)</li><li>รถขนได้ '+(nxt+3)+' กล่องต่อรอบ กล่องละ +1 ชิ้น และส่งเร็วขึ้น</li><li>คลังเก็บสินค้าได้อย่างละ '+(nxt+1)+' กล่อง</li><li>ลิ้นชักจุเงินได้ 🪙'+fmt(Math.round(200*nxt*SH[S.cur].m))+'</li><li>หน้าร้านได้ของตกแต่งใหม่</li>'+(newP.length?'<li>ปลดล็อกสินค้าใหม่ได้ '+newP.length+' อย่าง</li>':'')+'</ul>'+
+    '<div><button class="btn primary" id="expandBtn" data-act="upgrade-shop" data-id="'+S.cur+'"'+(S.coins<shopUpCost(S.cur)?' disabled':'')+'>ขยายร้าน 🪙'+fmt(shopUpCost(S.cur))+'</button></div></div>';
+}
+function updateLive(){
+  const now=Date.now();
+  // millions get a short form in the HUD so it never pushes the buttons off a phone screen
+  $('#hudCoins').textContent=S.coins>=1e6?(Math.floor(S.coins/1e4)/100).toFixed(2)+'M':fmt(S.coins);
+  $('#hudHearts').textContent=fmt(S.hearts);
+  $('#hudLv').textContent=S.level;
+  $('#hudXp').style.width=Math.min(100,S.xp/need(S.level)*100)+'%';
+  $('#hudXp').parentNode.title='XP '+fmt(S.xp)+' / '+fmt(need(S.level))+' ถึงเลเวลถัดไป';
+  renderStreet();
+  const sh=S.shops[S.cur];
+  if(sh.open){
+    const amt=$('#regAmt');
+    if(amt){const c=cap(S.cur);amt.textContent=fmt(sh.reg);$('#regCap').textContent=fmt(c);
+      const bar=$('#regBar');bar.firstChild.style.width=Math.min(100,sh.reg/c*100)+'%';bar.classList.toggle('full',sh.reg>=c);
+      $('#collectBtn').disabled=sh.reg<=0;}
+    renderTruck(false); renderShelves(false); updateShelfLive(); renderMenu(); renderExpand();
+  } else {
+    const b=$('#openShopBtn'); if(b){const s=SH[S.cur];b.disabled=S.level<s.lv||S.coins<s.cost;}
+  }
+}
+function walk(r){
+  const floor=$('#floor'); if(!floor||floor.querySelectorAll('.walker').length>=6) return;
+  const w=document.createElement('div'); w.className='walker';
+  const em=document.createElement('span'); em.className='who'; em.innerHTML=avatar(r.c.id); if(r.together) w.classList.add('pair');
+  const b=document.createElement('span'); b.className='bubble';
+  b.textContent=r.res==='full'?'💸 ลิ้นชักเต็ม!':(r.got.length?r.got.join('')+(r.heart?' ❤️+'+r.heart:' 😊'):'😢 อยากได้ '+(r.want&&S.prods[r.want].u?look(r.want).e:'❓'));
+  if(r.loveUp) b.textContent+=r.loveUp>=3?' 😍':' 💗Lv'+r.loveUp;
+  if(r.together&&r.got.length) b.textContent=(r.c.sp?'✨ ':'💞 ')+b.textContent;
+  if(r.c.sp) w.classList.add('sp');
+  if(r.heart||r.loveUp) b.classList.add('love');
+  w.appendChild(b); w.appendChild(em); floor.appendChild(w);
+  const x=rnd(6,52);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{w.style.left=x+'%';}));
+  setTimeout(()=>{w.classList.add('talk');if(r.earned) floatCoin('+'+fmt(r.earned));},1150);
+  setTimeout(()=>{w.classList.remove('talk');w.style.left='-25%';},3300);
+  setTimeout(()=>{w.remove();},4600);
+}
+function floatCoin(text){
+  const reg=$('#reg'); if(!reg) return;
+  const f=document.createElement('span'); f.className='float'; f.textContent=text+' 🪙'; reg.appendChild(f);
+  setTimeout(()=>f.remove(),1000);
+}
+function toast(msg){
+  const t=document.createElement('div'); t.className='toast'; t.textContent=msg; $('#toasts').appendChild(t);
+  const all=$('#toasts').children; if(all.length>3) all[0].remove();
+  setTimeout(()=>t.remove(),3000);
+}
+
+// ---------- Sheets & modals ----------
+function openSheet(title,body){
+  $('#layer').innerHTML='<div class="overlay" id="ov"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+title+'"><div class="sheet-head"><h2>'+title+'</h2><button class="iconbtn" data-act="close" aria-label="ปิด">✕</button></div>'+body+'</div></div>';
+  const ov=$('#ov'); ov.addEventListener('click',e=>{if(e.target===ov) closeSheet();});
+}
+function closeSheet(){$('#layer').innerHTML='';}
+function openPicker(i){
+  const sh=S.shops[S.cur], cur=sh.slots[i];
+  const ids=PRODUCTS[S.cur].map((x,k)=>S.cur+'-'+k);
+  const body='<p style="margin:0 0 6px;color:var(--muted);font-size:14px">วางหรือสลับสินค้าได้ฟรี ของที่ยกลงจากชั้นยังอยู่ในคลังครบ</p>'+ids.map(pid=>{
+    const p=S.prods[pid];
+    if(!p.u) return '<div class="pick locked">'+plate(pid,1,'sm sil')+'<div><b>ยังไม่ปลดล็อก</b><div class="line">ปลดล็อกได้ในเมนูร้าน</div></div><span></span></div>';
+    const here=cur&&cur.p===pid, other=sh.slots.findIndex((s,k)=>k!==i&&s&&s.p===pid);
+    return '<div class="pick">'+plate(pid,0,'sm')+'<div style="min-width:0"><b>'+look(pid).name+'</b><div class="line">ในคลัง '+fmt(stockOf(S.cur,pid))+' ชิ้น · ขายชิ้นละ 🪙'+fmt(price(pid))+(other>=0?' · อยู่บนชั้นที่ '+(other+1):'')+'</div></div>'+
+      (here?'<span class="line" style="font-weight:600;color:var(--good)">วางอยู่</span>':'<button class="btn sm primary" data-act="place" data-idx="'+i+'" data-pid="'+pid+'">'+(other>=0?'ย้ายมา':'วาง')+'</button>')+'</div>';
+  }).join('')+(cur?'<div class="pick"><span></span><div class="line">ยกสินค้าลงจากชั้นนี้</div><button class="btn sm" data-act="place" data-idx="'+i+'" data-pid="none">ยกลง</button></div>':'');
+  openSheet('ชั้นวางที่ '+(i+1),body);
+}
+function openOrder(){
+  if(S.shops[S.cur].truck){toast('รถยังส่งของรอบก่อนไม่เสร็จ');return;}
+  orderDraft={};
+  openSheet('สั่งของเข้าคลัง','<div id="orderBody"></div>');
+  renderOrder();
+}
+function renderOrder(){
+  const el=$('#orderBody'); if(!el) return;
+  const ids=PRODUCTS[S.cur].map((x,k)=>S.cur+'-'+k);
+  const t=orderTotals(S.cur,orderDraft), capN=truckCap(S.cur), full=t.boxes>=capN;
+  el.innerHTML='<div class="order-grid">'+ids.map(pid=>{
+    const p=S.prods[pid];
+    if(!p.u) return '<div class="ord locked">'+plate(pid,1,'sil')+'<b>ยังไม่ปลดล็อก</b><span class="line">ปลดล็อกในเมนูร้าน</span></div>';
+    const n=orderDraft[pid]||0, have=stockOf(S.cur,pid), capP=stockCap(pid), after=have+n*batch(pid), roomFull=after+batch(pid)>capP;
+    return '<div class="ord'+(n?' picked':'')+'">'+plate(pid)+'<b>'+look(pid).name+'</b><span class="line">กล่องละ '+batch(pid)+' ชิ้น<br>🪙'+fmt(stockCost(pid))+' · ⏱ '+fmtTime(prepMs(pid))+'</span>'+
+      '<span class="cap-line'+(roomFull?' full':'')+'">คลัง '+fmt(have)+(n?' ➜ '+fmt(after):'')+' / '+fmt(capP)+(roomFull?(after>=capP?' · เต็ม':' · ที่ไม่พออีกกล่อง'):'')+'</span>'+
+      '<div class="stepper"><button class="step" data-act="ord-minus" data-pid="'+pid+'" aria-label="ลด '+look(pid).name+'"'+(n?'':' disabled')+'>−</button><b class="num" id="cnt-'+pid+'">'+n+'</b><button class="step" data-act="ord-plus" data-pid="'+pid+'" aria-label="เพิ่ม '+look(pid).name+'"'+(full||roomFull?' disabled':'')+'>＋</button></div></div>';
+  }).join('')+'</div>'+
+  '<div class="order-sum"><div class="boxes"><span aria-hidden="true">📦</span><b class="num">'+t.boxes+'/'+capN+'</b><small>กล่อง</small></div><span class="arrow" aria-hidden="true">➜ 🚚</span>'+
+  '<div class="tot"><div>รวม <b class="num">🪙'+fmt(t.cost)+'</b></div><div>ใช้เวลา <b class="num">⏱ '+fmtTime(t.ms)+'</b></div></div>'+
+  '<button class="btn primary" id="sendBtn" data-act="ord-send"'+(t.boxes<1||S.coins<t.cost?' disabled':'')+'>สั่งเลย</button></div>'+
+  (t.boxes&&S.coins<t.cost?'<p class="line" style="color:var(--bad);margin:6px 0 0">เหรียญไม่พอ ขาดอีก 🪙'+fmt(t.cost-S.coins)+'</p>':'');
+}
+let bookFam=null;
+function openBook(){bookFam=S.cur;openSheet('สมุดลูกค้า','<div id="bookBody"></div>');renderBook();}
+function renderBook(){
+  const el=$('#bookBody'); if(!el) return;
+  const met=CUSTOMERS.filter(c=>S.custs[c.id].met).length, bonds=PAIRS.filter(p=>S.bonds[p.id]).length;
+  const grp=GROUPS.find(g=>g.shop===bookFam)||GROUPS[0];
+  const tabs='<div class="fam-tabs">'+GROUPS.map(g=>{const all=g.pairs.flatMap(p=>p.m), n=all.filter(m=>S.custs[m.id].met).length;
+    return '<button class="chip'+(g===grp?' on':'')+'" data-act="book-fam" data-id="'+g.shop+'"><span class="ic">'+SH[g.shop].ic+'</span><span class="num">'+n+'/'+all.length+'</span></button>';}).join('')+'</div>';
+  const chain='<div class="tree">'+grp.pairs.map((p,i)=>{const seen=S.custs[p.m[0].id].met;
+    return (i?'<span aria-hidden="true">➜</span>':'')+'<span class="link'+(S.bonds[p.id]?' ok':'')+'">'+p.m.map(m=>avatar(m.id,'xs',!seen)).join('')+(S.bonds[p.id]?' 💞':'')+'</span>';}).join('')+'</div>';
+  el.innerHTML='<p style="margin:0 0 8px;color:var(--muted)">เจอแล้ว '+met+' / '+CUSTOMERS.length+' คน · คู่หวาน 💞 '+bonds+' / '+PAIRS.length+' คู่ · ซื้อของโปรดแล้วความรักเพิ่ม 💗 ครบ 3 ระดับ = ถูกใจสุดๆ 😍 ถ้าถูกใจสุดๆ ทั้งคู่ จะกลายเป็นคู่หวานและพาคู่ถัดไปมาร้าน</p>'+
+    '<div class="art-btns" style="justify-content:flex-start;margin:0 0 8px"><button class="btn sm" data-act="art">🎨 ใส่รูปวาดตัวละคร</button></div>'+tabs+
+    '<h3 class="fam-name">'+SH[grp.shop].ic+' ลูกค้าประจำ'+SH[grp.shop].name+'</h3>'+chain+
+    '<div class="book">'+grp.pairs.map(p=>pairCard(p)+p.m.map(m=>custCard(CU[m.id])).join('')).join('')+'</div>'+
+    '<h3 class="fam-name">✨ ลูกค้าพิเศษ HAPPYTAIL</h3><div class="book">'+HT.filter(f=>f.shop===grp.shop).map(f=>famCard(f)+f.m.map(m=>custCard(CU[m.id])).join('')).join('')+'</div>';
+}
+function pairCard(p){
+  const seen=S.custs[p.m[0].id].met, bond=!!S.bonds[p.id];
+  let st;
+  if(!seen){const prev=p.pi>0?p.grp.pairs[p.pi-1]:null;
+    st=prev?'ปลดล็อก: ทำให้ '+(S.custs[prev.m[0].id].met?esc(pairNames(prev)):'คู่ก่อนหน้า')+' ถูกใจสุดๆ ทั้งคู่':'ปลดล็อก: เปิด'+SH[p.grp.shop].name;}
+  else st=bond?'💞 คู่หวาน · มาร้านด้วยกัน จ่ายเพิ่ม x'+PAIR_TIP+' และให้ ❤️ เพิ่ม':'ทำให้ทั้งคู่ถูกใจสุดๆ เพื่อเป็นคู่หวาน 💞';
+  return '<div class="pair-card'+(bond?' bond':'')+'">'+(bond?sceneArt(p.id):'<span class="scene-av" aria-hidden="true">'+(seen?'🔒':'❔')+'</span>')+
+    '<div class="info"><span class="pn">'+(seen?esc(p.name):'คู่ลับ ???')+'</span>'+(seen?'<span class="m">'+esc(p.src)+'</span>':'')+'<span class="m">'+st+'</span></div></div>';
+}
+function famCard(f){
+  const seen=S.custs[f.m[0].id].met, bond=!!S.bonds[f.id], p=f.grp.pairs[f.after];
+  const st=!seen?'มาเมื่อ '+(S.custs[p.m[0].id].met?esc(p.name):'คู่ที่ '+(f.after+1)+' ของร้านนี้')+' เป็นคู่หวาน 💞':bond?'✨ ครอบครัว HAPPYTAIL · ถูกใจสุดๆ ทั้งคู่แล้ว':'มาด้วยกันเสมอ จ่ายเพิ่ม x'+(SP_TIP*PAIR_TIP)+' · ถูกใจสุดๆ ทั้งคู่ รับ ❤️'+SP_GIFT;
+  return '<div class="pair-card sp'+(bond?' bond':'')+'"><span class="fam-duo">'+f.m.map(m=>avatar(m.id,'',!seen)).join('')+'</span>'+
+    '<div class="info"><span class="pn">'+(seen?esc(f.name):'ลูกค้าพิเศษ ???')+'</span><span class="m">HAPPYTAIL · เมมเบอร์ + กระต่ายคู่หู</span><span class="m">'+st+'</span></div></div>';
+}
+function custCard(c){
+    const st=S.custs[c.id];
+    if(!st.met) return '<div class="cust no'+(c.sp?' sp':'')+'">'+avatar(c.id,'lg',true)+'<span class="n">???</span><span class="m">'+(c.sp?'ลูกค้าพิเศษ':'มากับคู่ของตัวเอง')+'</span></div>';
+    const lv=loveLv(c), love=st.love||0;
+    const meter='<span class="meter" aria-label="ความรัก ระดับ '+lv+' จาก 3">'+'💗'.repeat(lv)+'🤍'.repeat(3-lv)+'</span><span class="m">'+(lv>=3?'😍 ถูกใจสุดๆ':'ความรัก '+love+' / '+LOVE[lv])+'</span>';
+    const shops=[];c.fav.forEach(p=>{const s=PROD[p].shop;if(shops.indexOf(s)<0) shops.push(s);});
+    const favs='<div class="favs">'+c.fav.map(p=>{const open=S.shops[PROD[p].shop.id].open&&S.prods[p].u;
+      return '<span class="fav" title="'+(open?look(p).name:'ยังไม่ปลดล็อก')+'">'+plate(p,open?0:1,'sm'+(open?'':' sil'))+'<small>'+(open?look(p).name:'???')+'</small></span>';}).join('')+'</div>';
+    return '<div class="cust'+(c.sp?' sp':'')+(lv>=3?' delight':'')+'">'+avatar(c.id,'lg')+'<span class="n">'+esc(c.name)+'</span>'+meter+'<span class="m">แวะร้าน: '+shops.map(s=>s.ic).join(' ')+'</span>'+favs+'<span class="m">จ่ายเพิ่ม x'+c.tip+' · มาแล้ว '+fmt(st.visits||0)+' ครั้ง</span><span class="m">ให้ใจ ❤️'+heartAmt(c)+' โอกาส '+Math.round(heartChance(c)*100)+'%</span></div>';
+}
+// Drawing room: every character, Saki and every pair scene, with upload / remove
+function openArt(){openSheet('รูปวาดตัวละคร','<div id="artBody"></div>');renderArt();}
+function artCell(key,face,label){
+  const has=!!artSrc(key);
+  return '<div class="cust">'+face+'<span class="n">'+esc(label)+'</span><div class="art-btns"><button class="btn sm primary" data-act="art-up" data-key="'+esc(key)+'">'+(has?'เปลี่ยนรูป':'ใส่รูป')+'</button>'+
+    (has?'<button class="btn sm" data-act="art-del" data-key="'+esc(key)+'">เอาออก</button>':'')+'</div></div>';
+}
+function renderArt(){
+  const el=$('#artBody'); if(!el) return;
+  const n=[...ART_KEYS].filter(k=>artSrc(k)).length;
+  el.innerHTML='<p style="margin:0 0 8px;color:var(--muted)">ใส่รูปที่วาดเองได้ทุกตัว (ใส่แล้ว '+n+' / '+ART_KEYS.size+') · แนะนำ PNG พื้นหลังโปร่งใส รูปทรงจัตุรัส เกมย่อรูปให้เอง · ฉากคู่ใส่ไว้ก่อนได้ จะโชว์ในสมุดตอนเป็นคู่หวาน'+(assetsNS?'':' · ⚠️ ตอนนี้เก็บรูปไว้ในเบราว์เซอร์นี้เท่านั้น')+'</p>'+
+    '<h3 class="fam-name">👼 เจ้าของร้าน</h3><div class="book">'+artCell('saki',avatar('saki','xl'),OWNER.name)+'</div>'+
+    GROUPS.map(g=>'<h3 class="fam-name">'+SH[g.shop].ic+' '+SH[g.shop].name+'</h3><div class="book">'+
+      g.pairs.map(p=>p.m.map(m=>artCell(m.id,avatar(m.id,'lg'),m.name)).join('')+artCell('pair:'+p.id,sceneArt(p.id),'ฉากคู่ '+p.name)).join('')+'</div>').join('');
+}
+
+function saveText(){return dbState==='ok'?'☁️ เซฟอัตโนมัติขึ้นบัญชี Claude แล้ว เปิดจากเครื่องไหนก็เล่นต่อได้':dbState==='loading'?'⏳ กำลังเชื่อมต่อที่เก็บเซฟ':dbState==='error'?'⚠️ ต่อที่เก็บเซฟบนบัญชีไม่ได้ ตอนนี้เซฟไว้ในเบราว์เซอร์นี้เท่านั้น':'💾 เซฟไว้ในเบราว์เซอร์นี้เท่านั้น';}
+function openSettings(){
+  const b=getBackup();
+  const body='<div class="stats"><div class="stat"><b class="num">'+fmt(S.stats.sold)+'</b><span>ขายไปทั้งหมด (ชิ้น)</span></div><div class="stat"><b class="num">🪙'+fmt(S.stats.earned)+'</b><span>รายได้ที่เก็บแล้ว</span></div>'+
+    '<div class="stat"><b class="num">'+SHOPS.filter(s=>S.shops[s.id].open).length+' / '+SHOPS.length+'</b><span>ร้านที่เปิด</span></div><div class="stat"><b class="num">'+Object.values(S.prods).filter(p=>p.tier>=4).length+'</b><span>สินค้าร่างสุดท้าย</span></div></div>'+
+    '<div class="settings-sec"><b>รูปวาด</b><p>ใส่รูปซากิ ลูกค้า และฉากคู่ที่วาดเอง</p><div><button class="btn" data-act="art">🎨 รูปวาดตัวละคร</button></div></div>'+
+    '<div class="settings-sec"><b>การเซฟ</b><p id="saveTxt">'+saveText()+'</p></div>'+
+    '<div class="settings-sec"><b>วิธีเล่น</b><ol class="howto"><li>กด "สั่งของ" เลือกสินค้าใส่รถเป็นกล่อง (+/−) รถจะไปรับมาเก็บในคลัง สั่งล่วงหน้าไว้ได้ ไม่ต้องรอ</li><li>คลังเก็บสินค้าแต่ละอย่างได้จำกัด (ดูตัวเลข เช่น 10/16) แบ่งสั่งหลายอย่างให้คุ้มรถ</li><li>ชั้นวางเลือกว่าจะขายอะไร ลูกค้าจะเดินมาซื้อ ของถูกดึงจากคลังเอง สลับสินค้าได้ฟรี</li><li>แต่ละร้านมีสินค้า 6 อย่าง ขยายร้านแล้วได้ชั้นวางเพิ่มและปลดล็อกสินค้าใหม่ได้ (Lv.5 = 6 ช่อง วางครบทุกอย่างพอดี)</li><li>ลูกค้าแต่ละคนมีของโปรด 4 อย่าง ซื้อแค่ของโปรดและแวะแค่ร้านที่ขายของโปรด ถ้าบนชั้นไม่มีจะบอก "อยากได้…" ดูของโปรดได้ในสมุดลูกค้า 📖 และในเมนูร้าน</li><li>ลูกค้าบางคนให้ ❤️ ตอนซื้อของ (ลูกค้าหายากให้บ่อยกว่า) ใช้ใจกด "เร่ง" ให้รถมาถึงทันที 1 ดวงต่อเวลาที่เหลือ 1 นาที</li><li>เงินเข้าลิ้นชักก่อน กด "เก็บเงิน" ถึงจะใช้ได้ ลิ้นชักเต็มลูกค้าจะซื้อไม่ได้</li><li>ขายครบจำนวนแล้วอัปเกรดสินค้า หน้าตาจะเปลี่ยนและขายแพงขึ้น</li><li>เลเวลขึ้นแล้วเปิดร้านใหม่ได้ แต่ละร้านมีลูกค้าประจำ 2-3 คู่ เปิดร้านจะได้คู่แรก</li><li>ลูกค้าซื้อของโปรดแล้วความรักเพิ่ม 💗 ครบ 3 ระดับ = ถูกใจสุดๆ 😍 ถ้าถูกใจสุดๆ ทั้งคู่ จะกลายเป็นคู่หวาน 💞 ได้ ❤️5 และพาคู่ถัดไปของร้านมา</li><li>คู่หวานชวนกันมาร้านด้วยกัน จ่ายเพิ่ม x'+PAIR_TIP+' และให้ ❤️ เพิ่ม</li><li>ใส่รูปที่วาดเองให้ซากิ ลูกค้าทุกคน และฉากคู่ได้ที่ 🎨 รูปวาดตัวละคร (ในสมุดลูกค้าหรือตั้งค่า)</li><li>ปิดเกมไปแล้วร้านยังขายต่อได้สูงสุด 6 ชั่วโมง</li></ol></div>'+
+    '<div class="settings-sec"><b>เริ่มใหม่</b><p>ต้องกด 2 ครั้ง เซฟปัจจุบันจะถูกเก็บเป็นเซฟสำรอง ย้อนคืนได้</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="resetBtn" data-act="reset">เริ่มเกมใหม่</button>'+
+    (b?'<button class="btn" id="restoreBtn" data-act="restore">ย้อนคืนเซฟเก่า</button>':'')+'</div>'+(b?'<p>เซฟสำรอง: Lv.'+(b.level||1)+' · 🪙'+fmt(b.coins||0)+'</p>':'')+'</div>';
+  openSheet('ตั้งค่า',body);
+}
+let modalOpen=false;
+function showQueued(){
+  if(modalOpen) return;
+  if(pendingLevels.length){
+    const top=pendingLevels[pendingLevels.length-1], reward=pendingLevels.reduce((a,x)=>a+x.reward,0), from=pendingLevels[0].lv;
+    pendingLevels.length=0;
+    const shops=SHOPS.filter(s=>s.lv>=from&&s.lv<=top.lv&&!S.shops[s.id].open);
+    modalQ.unshift('<div style="font-size:50px">⭐</div><h3>เลเวล '+top.lv+'!</h3><p>ได้โบนัส <b>🪙'+fmt(reward)+'</b></p>'+(shops.length?'<p>เปิดร้านใหม่ได้แล้ว: <b>'+shops.map(s=>s.ic+' '+s.name).join(', ')+'</b></p>':''));
+    checkUnlocks(); markDirty(true);
+  }
+  if(!modalQ.length) return;
+  modalOpen=true;
+  $('#modalLayer').innerHTML='<div class="overlay center"><div class="modal" role="dialog" aria-modal="true">'+modalQ.shift()+'<button class="btn primary" id="modalOk" data-act="modal-ok">เยี่ยมเลย!</button></div></div>';
+  const ok=$('#modalOk'); if(ok) ok.focus({preventScroll:true});
+}
+function closeModal(){$('#modalLayer').innerHTML='';modalOpen=false;updateLive();setTimeout(showQueued,150);}
+
+// ---------- Saving ----------
+let dirty=false, saveTimer=null, writing=false, again=false, dbRef=null, backupRef=null, dbState='loading', freshLocal=false, cloudBackup=null;
+function markDirty(soon){dirty=true;if(soon){clearTimeout(saveTimer);saveTimer=setTimeout(flush,1500);}}
+async function flush(){
+  if(!dirty) return; dirty=false;
+  S.savedAt=Date.now(); if(!document.hidden) S.lastTick=Date.now();
+  lsSet(LS,JSON.stringify(S));
+  if(!dbRef||dbState!=='ok'){updateSaveIc();return;}
+  if(writing){again=true;return;}
+  writing=true;
+  try{await dbRef.set(JSON.parse(JSON.stringify(S)));if(dbState==='ok') setSaveIc('☁️','เซฟขึ้นบัญชีแล้ว');}
+  catch(e){setSaveIc('⚠️','เซฟขึ้นบัญชีไม่สำเร็จ เซฟในเบราว์เซอร์ไว้แล้ว');}
+  writing=false;
+  if(again){again=false;dirty=true;flush();}
+}
+function setSaveIc(ic,title){const e=$('#saveIc');e.textContent=ic;e.title=title;}
+function updateSaveIc(){
+  if(dbState==='ok') setSaveIc('☁️','เซฟขึ้นบัญชีแล้ว');
+  else if(dbState==='loading') setSaveIc('⏳','กำลังเชื่อมต่อที่เก็บเซฟ');
+  else setSaveIc('💾','เซฟในเบราว์เซอร์นี้');
+  const t=$('#saveTxt'); if(t) t.textContent=saveText();
+}
+function saveBackup(obj){
+  obj.savedAt=Date.now(); lsSet(LSB,JSON.stringify(obj)); cloudBackup=obj;
+  if(backupRef&&dbState==='ok') backupRef.set(JSON.parse(JSON.stringify(obj))).catch(()=>{});
+}
+function getBackup(){
+  let local=null; try{const r=lsGet(LSB); if(r) local=JSON.parse(r);}catch(e){}
+  if(local&&cloudBackup) return (local.savedAt||0)>=(cloudBackup.savedAt||0)?local:cloudBackup;
+  return local||cloudBackup;
+}
+function timeout(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);}
+async function initCloud(){
+  const c=window.claude;
+  if(!c||typeof c.use!=='function'){dbState='none';updateSaveIc();return;}
+  try{
+    const res=await Promise.all([c.use('user'),c.use('db'),c.use('assets').catch(()=>null)]); const user=res[0], db=res[1];
+    assetsNS=res[2]||null; refreshSheets();
+    const uid=user?await user.id():null;
+    if(!db||!uid){dbState='none';updateSaveIc();return;}
+    dbRef=db.doc('data/users/'+uid+'/save'); backupRef=db.doc('data/users/'+uid+'/backup');
+    const snap=await timeout(dbRef.get(),12000);
+    if(snap.exists){
+      const remote=JSON.parse(JSON.stringify(snap.data()));
+      if(freshLocal||(remote.savedAt||0)>(S.savedAt||0)){
+        S=migrate(remote); freshLocal=false;
+        const gap=Date.now()-S.lastTick; if(gap>15000) offline(gap);
+        closeSheet(); renderAll(); showQueued();
+      } else dirty=true;
+    } else dirty=true;
+    freshLocal=false;
+    try{const bs=await timeout(backupRef.get(),8000); if(bs.exists) cloudBackup=JSON.parse(JSON.stringify(bs.data()));}catch(e){}
+    dbState='ok'; updateSaveIc(); flush();
+  }catch(e){dbState='error';updateSaveIc();}
+}
+
+// ---------- Loop ----------
+const nextArr={};
+function groupSize(){const r=Math.random();return r<0.6?1:r<0.95?2:3;}   // avg 1.45 (was 1.65) — มจ 2026-12-07: a bit less busy, sweet pairs already come as two
+function tick(){
+  if(document.hidden||!S) return;
+  const now=Date.now();
+  const gap=now-S.lastTick;
+  if(gap>15000) offline(gap);
+  S.lastTick=now;
+  let changed=false;
+  SHOPS.forEach(s=>{
+    if(!S.shops[s.id].open) return;
+    if(deliver(s.id,now,false)) changed=true;
+    if(!nextArr[s.id]) nextArr[s.id]=now+rnd(2000,5000);
+    if(now>=nextArr[s.id]){
+      // customers arrive in small groups (1-3), each buys at most one favourite item
+      nextArr[s.id]=now+rnd(7000,11000);
+      const n=groupSize();
+      for(let g=0,k=0;g<n;g++){
+        const rs=visitGroup(s.id,now);
+        if(!rs.length) break;
+        rs.forEach(r=>{
+          if(r.got.length) changed=true;
+          if(s.id===S.cur&&S.shops[s.id].open){const delay=k*450;setTimeout(()=>walk(r),delay);}
+          k++;
+        });
+      }
+    }
+  });
+  if(changed) markDirty(false);
+  updateLive();
+  showQueued();
+}
+
+// ---------- Boot ----------
+function bind(){
+  document.addEventListener('click',e=>{
+    const el=e.target.closest('[data-act]'); if(!el||el.disabled) return;
+    const fn=A[el.dataset.act]; if(fn) fn(el.dataset,el);
+  });
+  $('#artFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0]; onArtPicked(f);});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(modalOpen) closeModal(); else closeSheet();}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){dirty=true;flush();}});
+  window.addEventListener('pagehide',()=>{dirty=true;flush();});
+}
+function start(data){
+  if(data&&data.S){S=migrate(data.S);}
+  else{
+    const raw=lsGet(LS);
+    if(raw){try{S=migrate(JSON.parse(raw));}catch(e){S=newState();}freshLocal=false;}
+    else{S=newState();freshLocal=true;}
+    const gap=Date.now()-S.lastTick; if(gap>15000) offline(gap);
+  }
+  checkUnlocks(true);
+  bind(); renderAll(); updateSaveIc(); showQueued();
+  setInterval(tick,300);
+  setInterval(()=>{if(dirty) flush();},20000);
+  if(window.claude&&window.claude.hot&&typeof window.claude.hot.snapshot==='function'){try{window.claude.hot.snapshot(()=>({S:S}));}catch(e){}}
+  window.__game={get S(){return S;},set S(v){S=v;},renderAll:renderAll,A:A,need:need,cap:cap,price:price,stockCost:stockCost,flush:flush,tick:tick,visit:visit,visitGroup:visitGroup,CUSTOMERS:CUSTOMERS,PAIRS:PAIRS,SPECIALS:SPECIALS,HT:HT,ALLC:ALLC,GROUPS:GROUPS,CU:CU,PROD:PROD,migrate:migrate,bonded:bonded,checkUnlocks:checkUnlocks,onArtPicked:onArtPicked,A:A,get localArt(){return localArt;},setArtTarget:k=>{artTarget=k;},setAssets:ns=>{assetsNS=ns;},renderBook:renderBook,clearModals:()=>{modalQ.length=0;}};
+  initCloud();
+}
+const hot=window.claude&&window.claude.hot;
+if(hot&&typeof hot.ready==='function') hot.ready(start); else start((hot&&hot.data)||{});
+})();
+</script>
+
+<script>if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body></html>
