@@ -196,7 +196,7 @@ h2{font-family:var(--f-display);font-size:19px;font-weight:700;margin:0 0 8px;te
 .overlay.center{align-items:center;z-index:30}
 .sheet{background:var(--card);width:100%;max-width:640px;max-height:86%;overflow:auto;border-radius:20px 20px 0 0;border:2px solid var(--ink);border-bottom:0;
   padding:14px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-.sheet-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.sheet-head{display:flex;align-items:center;gap:10px;margin:-14px 0 10px;padding:14px 0 8px;position:sticky;top:-14px;z-index:3;background:var(--card);box-shadow:0 8px 8px -8px rgba(58,36,64,.25)}   /* มจ 2026-12-07: title + ✕ stay at the top while the sheet scrolls */
 .sheet-head h2{flex:1;margin:0}
 .pick{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .pick .line{font-size:13px;color:var(--muted)}
